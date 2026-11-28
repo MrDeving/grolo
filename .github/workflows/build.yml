@@ -3434,6 +3434,9 @@ jobs:
               private MediaPlayer player;
               private Vibrator vibrator;
               private PowerManager.WakeLock wl;
+              private PowerManager.WakeLock screenWl;
+              private android.content.BroadcastReceiver screenRx;
+              private long ringStartMs = 0;
               private android.media.session.MediaSession keySession;
               private Runnable volPoll;
               private int ringVol = -1;
@@ -3522,15 +3525,42 @@ jobs:
                       PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                       wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "arisesolo:alarm");
                       wl.acquire(RING_MS + 15000L);
+                      screenWl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "arisesolo:alarmscreen");
+                      screenWl.acquire(RING_MS + 15000L);
                   } catch (Throwable ignored) {}
                   int rm = ringerMode();
                   active = true;
                   startKeyCatcher();
                   startVolumeWatcher();
+                  startScreenWatcher();
                   if (rm == AudioManager.RINGER_MODE_NORMAL) startSound();
                   if (rm != AudioManager.RINGER_MODE_SILENT) startVibration();
                   handler.removeCallbacks(timeout);
                   handler.postDelayed(timeout, RING_MS);
+              }
+
+              // Power button while ringing: the screen turns on (or off) -> treat it as "silence".
+              // Events in the first 4 s are ignored because the alarm itself lights the screen.
+              private void startScreenWatcher() {
+                  try {
+                      stopScreenWatcher();
+                      ringStartMs = android.os.SystemClock.elapsedRealtime();
+                      screenRx = new android.content.BroadcastReceiver() {
+                          @Override public void onReceive(Context c, Intent i) {
+                              if (!active) return;
+                              if (android.os.SystemClock.elapsedRealtime() - ringStartMs < 4000L) return;
+                              silence();
+                          }
+                      };
+                      android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+                      f.addAction(Intent.ACTION_SCREEN_OFF);
+                      androidx.core.content.ContextCompat.registerReceiver(this, screenRx, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+                  } catch (Throwable ignored) {}
+              }
+
+              private void stopScreenWatcher() {
+                  try { if (screenRx != null) unregisterReceiver(screenRx); } catch (Throwable ignored) {}
+                  screenRx = null;
               }
 
               private int ringerMode() {
@@ -3614,6 +3644,9 @@ jobs:
                   } catch (Throwable ignored) {}
                   try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable ignored) {}
                   wl = null;
+                  stopScreenWatcher();
+                  try { if (screenWl != null && screenWl.isHeld()) screenWl.release(); } catch (Throwable ignored) {}
+                  screenWl = null;
               }
 
               // Volume-down while ringing: stop the sound and vibration, keep the alarm on screen
