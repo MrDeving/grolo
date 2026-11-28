@@ -20,7 +20,7 @@
         try { const o = JSON.parse(store.get(WKEY) || '{}'); return { dailies: o.dailies === 'frost' ? 'frost' : 'obsidian', quests: o.quests === 'frost' ? 'frost' : 'obsidian', dd: o.dd === 'frost' ? 'frost' : 'obsidian', dq: o.dq === 'frost' ? 'frost' : 'obsidian', anim: o.anim !== false }; }
         catch (e) { return { dailies: 'obsidian', quests: 'obsidian', dd: 'obsidian', dq: 'obsidian', anim: true }; }
     }
-    window.getWidgetThemes = getWT;
+    window.getWidgetThemes = function () { const w = getWT(); w.design = (window.AriseDesign && window.AriseDesign.get()) || 'default'; return w; };
 
     /* ---------- data ---------- */
     function hexToHsl(hex) {
@@ -458,7 +458,7 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
 
     /* ---------- studio UI ---------- */
     let studio = null, pane = 'look', closing = null;
-    const PANES = ['look', 'fx', 'tune', 'widgets'];
+    const PANES = ['look', 'design', 'fx', 'tune', 'widgets'];
     function modeCols(p) {
         const light = S.mode === 'light' || (S.mode === 'auto' && sysLight.matches), am = S.mode === 'amoled';
         return { a: light ? hsl(p.h, Math.max(p.s, 62), Math.min(p.l, 44)) : hsl(p.h, p.s, p.l), b1: light ? hsl(p.bgH, 45, 97) : am ? hsl(p.bgH, 30, 5) : hsl(p.bgH, 38, 14), b2: light ? hsl(p.bgH, 40, 89) : am ? '#000' : hsl(p.bgH, 50, 4) };
@@ -474,13 +474,14 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
         let k = 0;
         studio.innerHTML = `
         <div class="ts-top"><div class="ts-title"></div><button class="ts-btn" data-act="reset">RESET</button><button class="ts-btn" data-act="close">DONE</button></div>
-        <div class="ts-tabs" style="--n:4;--i:0"><b class="ts-ink"></b>${[['look', 'LOOK'], ['fx', 'EFFECTS'], ['tune', 'TUNE'], ['widgets', 'WIDGETS']].map(([v, n]) => `<button data-tab="${v}" aria-selected="false">${n}</button>`).join('')}</div>
+        <div class="ts-tabs" style="--n:5;--i:0"><b class="ts-ink"></b>${[['look', 'LOOK'], ['design', 'DESIGN'], ['fx', 'EFFECTS'], ['tune', 'TUNE'], ['widgets', 'WIDGETS']].map(([v, n]) => `<button data-tab="${v}" aria-selected="false">${n}</button>`).join('')}</div>
         <div class="ts-body">
           <div class="ts-pane" data-pane="look">
             <div><div class="ts-lbl">BRIGHTNESS</div>${seg('mode', [['dark', 'DARK'], ['light', 'LIGHT'], ['amoled', 'AMOLED'], ['auto', 'AUTO']])}</div>
             <div><div class="ts-lbl">SIGNATURE THEMES</div><div class="ts-grid">${SIG.map(p => card(p, k++)).join('')}<button class="ts-card" style="--k:${k++}" data-id="custom" aria-pressed="false"><div class="ts-sw custom"></div><div><div class="n">Custom</div><div class="s"><span>YOUR OWN HUE</span></div></div></button></div></div>
             <div><div class="ts-lbl">RANK AURAS</div><div class="ts-grid">${RANKS.map(p => card(p, k++)).join('')}</div></div>
           </div>
+          ${window.AriseDesign ? window.AriseDesign.paneHTML() : ''}
           <div class="ts-pane" data-pane="fx" hidden>
             <div><div class="ts-lbl">BACKGROUND ATMOSPHERE</div><div class="ts-chips">${FX.map(([v, n], i) => `<button class="ts-chip" style="--k:${i}" data-fx="${v}" aria-pressed="false">${n}</button>`).join('')}</div></div>
             <div>${slider('ts-den', 'Density', 0, 100, S.density, '%')}${slider('ts-spd', 'Speed', 10, 100, S.speed, '%')}</div>
@@ -534,6 +535,7 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
             }
         });
         $q('[data-fx]').forEach(c => c.setAttribute('aria-pressed', c.dataset.fx === S.fx));
+        if (window.AriseDesign) window.AriseDesign.sync();
         studio.querySelector('[data-tg="burst"]').setAttribute('aria-pressed', S.burst);
         studio.querySelector('[data-tg="saver"]').setAttribute('aria-pressed', S.saver || reducedMotion);
         const set = (id, v, suf) => { const el = studio.querySelector('#' + id); if (el && document.activeElement !== el) el.value = v; studio.querySelector('#' + id + '-o').textContent = v + suf; };

@@ -1,0 +1,8 @@
+node_modules/
+android/
+.edit_backups/
+bkup/
+apply_edits.py
+push.bat
+cli.bat
+Thumbs.db
