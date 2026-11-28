@@ -1442,7 +1442,10 @@ jobs:
                       Intent i = new Intent(ctx, StreakWidget.class).setAction(ACTION_DAY_ROLLOVER);
                       PendingIntent pi = PendingIntent.getBroadcast(ctx, 7301, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                       AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                      if (am != null) am.set(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
+                      if (am != null) {
+                          if (android.os.Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
+                          else am.set(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
+                      }
                   } catch (Throwable ignored) {}
               }
 
@@ -2658,12 +2661,12 @@ jobs:
           a('    android:id="@+id/ec_root" android:orientation="vertical" android:padding="12dp"')
           a('    android:background="@drawable/ecal_panel">')
           # header: prev | month + number pill + year | next
-          a('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"')
+          a('    <LinearLayout android:id="@+id/ec_header" android:layout_width="match_parent" android:layout_height="wrap_content"')
           a('        android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="8dp">')
-          a('        <ImageView android:id="@+id/ec_today" android:layout_width="32dp" android:layout_height="32dp"')
-          a('            android:padding="6dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_ecal_today"/>')
-          a('        <ImageView android:id="@+id/ec_prev" android:layout_width="32dp" android:layout_height="32dp"')
-          a('            android:padding="4dp" android:src="@drawable/ic_ecal_prev"/>')
+          a('        <ImageView android:id="@+id/ec_today" android:layout_width="44dp" android:layout_height="44dp"')
+          a('            android:padding="10dp" android:layout_marginEnd="2dp" android:src="@drawable/ic_ecal_today"/>')
+          a('        <ImageView android:id="@+id/ec_prev" android:layout_width="44dp" android:layout_height="44dp"')
+          a('            android:padding="10dp" android:src="@drawable/ic_ecal_prev"/>')
           a('        <LinearLayout android:id="@+id/ec_center" android:layout_width="0dp" android:layout_height="wrap_content"')
           a('            android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal">')
           a('            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"')
@@ -2682,12 +2685,12 @@ jobs:
           a('            <TextView android:id="@+id/ec_year" android:layout_width="wrap_content" android:layout_height="wrap_content"')
           a('                android:maxLines="1" android:textSize="12sp" android:textStyle="bold" android:fontFamily="@font/rajdhani" android:textColor="#9FB3C8"/>')
           a('        </LinearLayout>')
-          a('        <ImageView android:id="@+id/ec_next" android:layout_width="32dp" android:layout_height="32dp"')
-          a('            android:padding="4dp" android:src="@drawable/ic_ecal_next"/>')
-          a('        <TextView android:id="@+id/ec_mode" android:layout_width="wrap_content" android:layout_height="26dp" android:layout_marginStart="6dp" android:minWidth="36dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="11sp" android:textStyle="bold" android:textColor="#38BDF8" android:background="@drawable/ecal_pill_ring"/>')
+          a('        <ImageView android:id="@+id/ec_next" android:layout_width="44dp" android:layout_height="44dp"')
+          a('            android:padding="10dp" android:src="@drawable/ic_ecal_next"/>')
+          a('        <TextView android:id="@+id/ec_mode" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginStart="4dp" android:minWidth="48dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:textSize="11sp" android:textStyle="bold" android:textColor="#38BDF8" android:background="@drawable/ecal_pill_ring"/>')
           a('    </LinearLayout>')
           # weekday letters (Monday first, like the app)
-          a('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingBottom="4dp">')
+          a('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingBottom="4dp" android:id="@+id/ec_week">')
           for ch in "MTWTFSS":
               a('        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="%s" android:textSize="12sp" android:textStyle="bold" android:textColor="#9FB3C8"/>' % ch)
           a('    </LinearLayout>')
@@ -2744,6 +2747,7 @@ jobs:
               static final String ACT_TODAY = "com.hunter.arisesolo.widget.ECAL_TODAY";
               static final String ACT_MODE  = "com.hunter.arisesolo.widget.ECAL_MODE";
               static final String ACT_CELL  = "com.hunter.arisesolo.widget.ECAL_CELL";
+              static final String ACT_NOOP  = "com.hunter.arisesolo.widget.ECAL_NOOP";
               static final String PREFS = "EthCalWidget";
               static final int MAX_ROWS = 6;
               static final String[] GC_SHORT = {"","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
@@ -3043,6 +3047,8 @@ jobs:
                   PendingIntent openCal = TasksWidgetBase.actionIntent(ctx, "open", "calendar", false);
                   v.setOnClickPendingIntent(R.id.ec_center, openCal);
                   v.setOnClickPendingIntent(R.id.ec_root, openCal);
+        v.setOnClickPendingIntent(R.id.ec_header, nav(ctx, id, ACT_NOOP));
+        v.setOnClickPendingIntent(R.id.ec_week, nav(ctx, id, ACT_NOOP));
                   v.setOnClickPendingIntent(R.id.ec_today, nav(ctx, id, ACT_TODAY));
                   v.setInt(R.id.ec_today, "setColorFilter", accent);
 
