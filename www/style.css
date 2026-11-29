@@ -896,6 +896,45 @@ button.sci-fi-btn.filter-opt.active {
 .quest-swipe-wrapper.nu-hl .quest-item { animation: nuHl 1.8s ease-out 1; }
 .next-up-label { color: var(--neon-blue); font-weight: 800; font-size: 10px; letter-spacing: 2px; flex-shrink: 0; }
 
+/* ---- Banner: gold / red when the next task is close ---- */
+.next-up-banner { --nu-c: var(--rank-color, var(--neon-blue)); transition: border-color 0.4s ease, background 0.4s ease, box-shadow 0.4s ease; }
+.next-up-banner.nu-warn { --nu-c: var(--neon-gold); }
+.next-up-banner.nu-urgent { --nu-c: var(--neon-red); animation: nuBannerPulse 1.2s ease-in-out infinite; }
+.next-up-banner:is(.nu-warn, .nu-urgent) { border-color: color-mix(in srgb, var(--nu-c) 60%, transparent); background: color-mix(in srgb, var(--nu-c) 13%, transparent); }
+.next-up-banner:is(.nu-warn, .nu-urgent)::after,
+.next-up-banner:is(.nu-warn, .nu-urgent) .next-up-label,
+.next-up-banner:is(.nu-warn, .nu-urgent) .nu-time { color: var(--nu-c); }
+@keyframes nuBannerPulse {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    50% { box-shadow: 0 0 14px color-mix(in srgb, var(--neon-red) 45%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .next-up-banner.nu-urgent { animation: none; } }
+
+/* ---- Dropdown: glass panel with glow, number badges, time pills ---- */
+.next-up-list {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--rank-color, var(--neon-blue)) 16%, #0b1220) 0%, #070b14 75%);
+    border: 1px solid color-mix(in srgb, var(--rank-color, var(--neon-blue)) 50%, transparent);
+    border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.6), 0 0 22px color-mix(in srgb, var(--rank-color, var(--neon-blue)) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.08);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    transform-origin: top center;
+    animation: nuDrop 0.18s ease-out;
+}
+.next-up-list::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--rank-color, var(--neon-blue)), transparent); pointer-events: none; }
+@keyframes nuDrop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.next-up-list .nu-row { --nu-rc: var(--rank-color, var(--neon-blue)); position: relative; padding: 10px 12px; border-top: 1px solid rgba(255,255,255,0.05); transition: background 0.15s ease; }
+.next-up-list .nu-row.nu-warn { --nu-rc: var(--neon-gold); }
+.next-up-list .nu-row.nu-urgent { --nu-rc: var(--neon-red); }
+.next-up-list .nu-row::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px; border-radius: 0 3px 3px 0; background: var(--nu-rc); opacity: 0; transition: opacity 0.15s ease; }
+.next-up-list .nu-row:is(.nu-warn, .nu-urgent)::before,
+.next-up-list .nu-row:hover::before,
+.next-up-list .nu-row:active::before { opacity: 1; }
+.next-up-list .nu-row:hover,
+.next-up-list .nu-row:active { background: linear-gradient(90deg, color-mix(in srgb, var(--nu-rc) 16%, transparent), transparent); }
+.next-up-list .nu-n { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--nu-rc); background: color-mix(in srgb, var(--nu-rc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--nu-rc) 40%, transparent); }
+.next-up-list .nu-rtime { color: var(--nu-rc); font-size: 11px; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--nu-rc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--nu-rc) 35%, transparent); }
+
 .notif-snooze-row { display: flex; align-items: center; gap: 6px; padding: 6px 10px 0; }
 .notif-snooze-label { font-size: 10px; letter-spacing: 2px; color: var(--text-muted); margin-right: 2px; }
 .notif-snooze-btn { flex: 1; background: transparent; border: 1px solid var(--neon-blue); color: var(--neon-blue); font-size: 11px; font-weight: 700; padding: 6px 0; border-radius: 4px; cursor: pointer; }

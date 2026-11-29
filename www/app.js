@@ -890,7 +890,15 @@ function refreshNextUpList() {
     }
     const times = l.querySelectorAll('.nu-rtime');
     items.forEach((it, i) => {
-        if (times[i]) times[i].textContent = 'in ' + formatCompactCountdown((it.t - Date.now()) / 1000);
+        if (times[i]) {
+            times[i].textContent = 'in ' + formatCompactCountdown((it.t - Date.now()) / 1000);
+            const lv = _nuLevel(it.q, it.t);
+            const rw = times[i].parentNode;
+            if (rw && rw.classList) {
+                rw.classList.toggle('nu-warn', lv === 'warn');
+                rw.classList.toggle('nu-urgent', lv === 'urgent');
+            }
+        }
     });
     const hdr = document.getElementById('shared-header');
     if (hdr) {
@@ -989,7 +997,28 @@ function updateNextUpBanner() {
     try { refreshNextUpList(); } catch (e) {}
     syncHeaderHeight();
 }
+// How close a task is: '' (calm), 'warn' (gold) or 'urgent' (red). Same thresholds as the task cards.
+function _nuLevel(q, t) {
+    const s = (t - Date.now()) / 1000;
+    const d = getDueMs(q);
+    if (d !== null && d === t) return s < 3600 ? 'urgent' : (s < 86400 ? 'warn' : '');
+    return s < 60 ? 'urgent' : (s < 3600 ? 'warn' : '');
+}
+function _applyNextUpUrgency() {
+    const el = document.getElementById('next-up-banner');
+    if (!el) return;
+    el.classList.remove('nu-warn', 'nu-urgent');
+    if (el.style.display === 'none') return;
+    const items = getNextUpListItems();
+    if (!items.length) return;
+    const lv = _nuLevel(items[0].q, items[0].t);
+    if (lv) el.classList.add('nu-' + lv);
+}
 function _updateNextUpBanner() {
+    _updateNextUpBannerCore();
+    try { _applyNextUpUrgency(); } catch (e) {}
+}
+function _updateNextUpBannerCore() {
     const el = document.getElementById('next-up-banner');
     if (!el) return;
     if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
