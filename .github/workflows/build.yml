@@ -3047,8 +3047,8 @@ jobs:
                   PendingIntent openCal = TasksWidgetBase.actionIntent(ctx, "open", "calendar", false);
                   v.setOnClickPendingIntent(R.id.ec_center, openCal);
                   v.setOnClickPendingIntent(R.id.ec_root, openCal);
-        v.setOnClickPendingIntent(R.id.ec_header, nav(ctx, id, ACT_NOOP));
-        v.setOnClickPendingIntent(R.id.ec_week, nav(ctx, id, ACT_NOOP));
+                  v.setOnClickPendingIntent(R.id.ec_header, nav(ctx, id, ACT_NOOP));
+                  v.setOnClickPendingIntent(R.id.ec_week, nav(ctx, id, ACT_NOOP));
                   v.setOnClickPendingIntent(R.id.ec_today, nav(ctx, id, ACT_TODAY));
                   v.setInt(R.id.ec_today, "setColorFilter", accent);
 
