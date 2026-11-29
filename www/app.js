@@ -718,6 +718,7 @@ function getNextUpEnabled() {
     try { return localStorage.getItem('nextUpBanner') !== 'off'; } catch (e) { return true; }
 }
 function updateNextUpUI() {
+    updateNextUpModeUI();
     const on = getNextUpEnabled();
     const onBtn = document.getElementById('nextup-on');
     const offBtn = document.getElementById('nextup-off');
@@ -727,6 +728,27 @@ function updateNextUpUI() {
     if (hint) hint.textContent = on
         ? 'Home shows a banner with your next upcoming reminder.'
         : 'The Next Up banner is hidden.';
+}
+// 'split' = each tab shows its own next task (Dailies tab: next daily, Quests tab: next quest)
+// 'grouped' = one banner with the soonest task from both
+function getNextUpMode() {
+    try { return localStorage.getItem('nextUpMode') === 'grouped' ? 'grouped' : 'split'; } catch (e) { return 'split'; }
+}
+function updateNextUpModeUI() {
+    const m = getNextUpMode();
+    const a = document.getElementById('nextup-mode-split');
+    const b = document.getElementById('nextup-mode-grouped');
+    const h = document.getElementById('nextup-mode-hint');
+    if (a) a.classList.toggle('outline', m !== 'split');
+    if (b) b.classList.toggle('outline', m !== 'grouped');
+    if (h) h.textContent = m === 'split'
+        ? 'Dailies tab shows your next daily. Quests tab shows your next quest.'
+        : 'One banner with the soonest task from dailies and quests together.';
+}
+function setNextUpMode(m) {
+    try { localStorage.setItem('nextUpMode', m === 'grouped' ? 'grouped' : 'split'); } catch (e) {}
+    updateNextUpModeUI();
+    updateNextUpBanner();
 }
 function setNextUp(on) {
     try { localStorage.setItem('nextUpBanner', on ? 'on' : 'off'); } catch (e) {}
@@ -753,8 +775,96 @@ function syncHeaderHeight() {
 }
 window.addEventListener('resize', syncHeaderHeight);
 document.addEventListener('DOMContentLoaded', syncHeaderHeight);
+// ---- Next up dropdown: tap the banner to see the next few tasks, soonest first ----
+const NEXT_UP_LIST_MAX = 5;
+function _nextUpIsSplit() {
+    return (typeof getNextUpMode === 'function') && getNextUpMode() === 'split';
+}
+function getNextUpListItems() {
+    const split = _nextUpIsSplit();
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    const out = [];
+    (systemState.quests || []).forEach(q => {
+        if (q.completed) return;
+        const isDaily = q.type === 'daily' || !q.type;
+        if (split && wantDaily !== isDaily) return;
+        const t = getNextReminderTime(q);
+        if (t !== null) out.push({ q: q, t: t, isDaily: isDaily });
+    });
+    out.sort((a, b) => a.t - b.t);
+    return out.slice(0, NEXT_UP_LIST_MAX);
+}
+function closeNextUpList() {
+    const l = document.getElementById('next-up-list');
+    if (l) l.style.display = 'none';
+    const b = document.getElementById('next-up-banner');
+    if (b) b.classList.remove('open');
+}
+function refreshNextUpList() {
+    const l = document.getElementById('next-up-list');
+    const b = document.getElementById('next-up-banner');
+    if (!l || !b || l.style.display === 'none') return;
+    if (b.style.display === 'none') { closeNextUpList(); return; }
+    const items = getNextUpListItems();
+    if (!items.length) { closeNextUpList(); return; }
+    const split = _nextUpIsSplit();
+    l.textContent = '';
+    items.forEach((it, i) => {
+        const row = document.createElement('div');
+        row.className = 'nu-row';
+        const n = document.createElement('span');
+        n.className = 'nu-n';
+        n.textContent = String(i + 1);
+        const title = document.createElement('span');
+        title.className = 'nu-rtitle';
+        title.textContent = it.q.title;
+        row.appendChild(n);
+        row.appendChild(title);
+        if (!split) {
+            const tag = document.createElement('span');
+            tag.className = 'nu-tag';
+            tag.textContent = it.isDaily ? 'DAILY' : 'QUEST';
+            row.appendChild(tag);
+        }
+        const tm = document.createElement('span');
+        tm.className = 'nu-rtime';
+        tm.textContent = 'in ' + formatCompactCountdown((it.t - Date.now()) / 1000);
+        row.appendChild(tm);
+        l.appendChild(row);
+    });
+    const hdr = document.getElementById('shared-header');
+    if (hdr) {
+        const hr = hdr.getBoundingClientRect(), br = b.getBoundingClientRect();
+        l.style.top = (br.bottom - hr.top + 6) + 'px';
+        l.style.left = (br.left - hr.left) + 'px';
+        l.style.width = br.width + 'px';
+    }
+}
+function toggleNextUpList() {
+    const b = document.getElementById('next-up-banner');
+    if (!b || b.style.display === 'none') return;
+    let l = document.getElementById('next-up-list');
+    if (!l) {
+        l = document.createElement('div');
+        l.id = 'next-up-list';
+        l.className = 'next-up-list';
+        l.style.display = 'none';
+        (document.getElementById('shared-header') || document.body).appendChild(l);
+    }
+    if (l.style.display !== 'none') { closeNextUpList(); return; }
+    l.style.display = 'block';
+    b.classList.add('open');
+    refreshNextUpList();
+}
+document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (t && t.closest && t.closest('#next-up-banner')) { toggleNextUpList(); return; }
+    closeNextUpList();
+});
+window.addEventListener('resize', function () { try { refreshNextUpList(); } catch (e) {} });
 function updateNextUpBanner() {
     _updateNextUpBanner();
+    try { refreshNextUpList(); } catch (e) {}
     syncHeaderHeight();
 }
 function _updateNextUpBanner() {
@@ -762,13 +872,22 @@ function _updateNextUpBanner() {
     if (!el) return;
     if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
     let best = null, bq = null;
+    const splitMode = getNextUpMode() === 'split';
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
     (systemState.quests || []).forEach(q => {
         if (q.completed) return;
+        if (wantDaily !== (q.type === 'daily' || !q.type)) return;
+        if (splitMode && wantDaily !== (q.type === 'daily' || !q.type)) return;
         const t = getNextReminderTime(q);
         if (t !== null && (best === null || t < best)) { best = t; bq = q; }
     });
     if (!bq) { el.style.display = 'none'; return; }
     el.style.display = 'flex';
+    const nuLabel = el.querySelector('.next-up-label');
+    if (nuLabel) nuLabel.textContent = splitMode ? (wantDaily ? 'NEXT DAILY' : 'NEXT QUEST') : 'NEXT';
+    const nuLabel = el.querySelector('.next-up-label');
+    if (nuLabel) nuLabel.textContent = wantDaily ? 'NEXT DAILY' : 'NEXT QUEST';
     const txt = document.getElementById('next-up-text');
     if (txt) {
         txt.textContent = '';
@@ -2188,11 +2307,14 @@ function switchTab(tabId) {
         return; // Stop the function here so the tab doesn't change
     }
 
+    try { closeNextUpList(); } catch (e) {}
     // Update the active tab tracker so the filter system knows what to highlight
     if (tabId === 'home' || tabId === 'quests') {
         currentActiveTab = tabId; 
     }
 
+    try { updateNextUpBanner(); } catch (e) {}
+    try { updateNextUpBanner(); } catch (e) {}
     // SAFELY toggle the Static Shared Header (prevents freezing/crashing)
     const sharedHeader = document.getElementById('shared-header');
     if (sharedHeader) {

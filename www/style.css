@@ -874,6 +874,16 @@ button.sci-fi-btn.filter-opt.active {
 .next-up-text { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
 .next-up-text .nu-title { color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .next-up-text .nu-time { color: var(--rank-color, var(--neon-blue)); font-weight: 700; flex-shrink: 0; }
+.next-up-banner { cursor: pointer; }
+.next-up-banner::after { content: '\25BE'; color: var(--rank-color, var(--neon-blue)); font-size: 12px; flex-shrink: 0; transition: transform 0.2s ease; }
+.next-up-banner.open::after { transform: rotate(180deg); }
+.next-up-list { position: absolute; z-index: 20; box-sizing: border-box; background: #0f172a; border: 1px solid color-mix(in srgb, var(--rank-color, var(--neon-blue)) 45%, transparent); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); overflow: hidden; font-size: 12px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.next-up-list .nu-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; color: #f1f7fb; border-top: 1px solid rgba(255,255,255,0.07); }
+.next-up-list .nu-row:first-child { border-top: 0; }
+.next-up-list .nu-n { color: #9fb3c8; font-size: 10px; font-weight: 800; width: 12px; flex-shrink: 0; }
+.next-up-list .nu-rtitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-up-list .nu-tag { color: #9fb3c8; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; flex-shrink: 0; }
+.next-up-list .nu-rtime { color: var(--rank-color, var(--neon-blue)); font-weight: 700; flex-shrink: 0; }
 .next-up-label { color: var(--neon-blue); font-weight: 800; font-size: 10px; letter-spacing: 2px; flex-shrink: 0; }
 
 .notif-snooze-row { display: flex; align-items: center; gap: 6px; padding: 6px 10px 0; }

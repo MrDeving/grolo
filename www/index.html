@@ -398,6 +398,11 @@
                         <button id="nextup-off" class="sci-fi-btn outline" style="flex:1;padding-left:6px;padding-right:6px;" onclick="setNextUp(false)">OFF</button>
                     </div>
                     <div id="nextup-hint" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
+                    <div style="display:flex;gap:8px;">
+                        <button id="nextup-mode-split" class="sci-fi-btn" style="flex:1;padding-left:6px;padding-right:6px;" onclick="setNextUpMode('split')">INDIVIDUAL</button>
+                        <button id="nextup-mode-grouped" class="sci-fi-btn outline" style="flex:1;padding-left:6px;padding-right:6px;" onclick="setNextUpMode('grouped')">GROUPED</button>
+                    </div>
+                    <div id="nextup-mode-hint" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
                 </div>
                 <!-- Snooze Length -->
                 <div class="data-management-card" style="flex-direction:column;gap:10px;">
