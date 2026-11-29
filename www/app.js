@@ -942,7 +942,7 @@ function _refreshNextUpListOld() {
 }
 function toggleNextUpList() {
     const b = document.getElementById('next-up-banner');
-    if (!b || b.style.display === 'none') return;
+    if (!b || b.style.display === 'none' || b.classList.contains('nu-empty')) return;
     let l = document.getElementById('next-up-list');
     if (!l) {
         l = document.createElement('div');
@@ -962,8 +962,30 @@ document.addEventListener('click', function (e) {
     closeNextUpList();
 });
 window.addEventListener('resize', function () { try { refreshNextUpList(); } catch (e) {} });
+// Banner is on but nothing is coming up: keep it visible with a friendly message instead of hiding it
+function _nextUpEmptyState() {
+    const el = document.getElementById('next-up-banner');
+    if (!el) return;
+    if (!getNextUpEnabled() || el.style.display !== 'none') { el.classList.remove('nu-empty'); return; }
+    const splitMode = getNextUpMode() === 'split';
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    el.style.display = 'flex';
+    el.classList.add('nu-empty');
+    const lbl = el.querySelector('.next-up-label');
+    if (lbl) lbl.textContent = splitMode ? (wantDaily ? 'NEXT DAILY' : 'NEXT QUEST') : 'NEXT';
+    const txt = document.getElementById('next-up-text');
+    if (txt) {
+        txt.textContent = '';
+        const a = document.createElement('span');
+        a.className = 'nu-title';
+        a.textContent = 'Nothing to see here';
+        txt.appendChild(a);
+    }
+    closeNextUpList();
+}
 function updateNextUpBanner() {
     _updateNextUpBanner();
+    try { _nextUpEmptyState(); } catch (e) {}
     try { refreshNextUpList(); } catch (e) {}
     syncHeaderHeight();
 }

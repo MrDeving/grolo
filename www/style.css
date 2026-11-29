@@ -877,6 +877,9 @@ button.sci-fi-btn.filter-opt.active {
 .next-up-banner { cursor: pointer; }
 .next-up-banner::after { content: '\25BE'; color: var(--rank-color, var(--neon-blue)); font-size: 12px; flex-shrink: 0; transition: transform 0.2s ease; }
 .next-up-banner.open::after { transform: rotate(180deg); }
+.next-up-banner.nu-empty { cursor: default; }
+.next-up-banner.nu-empty::after { display: none; }
+.next-up-banner.nu-empty .nu-title { color: var(--text-muted); font-style: italic; }
 .next-up-list { position: absolute; z-index: 20; box-sizing: border-box; background: #0f172a; border: 1px solid color-mix(in srgb, var(--rank-color, var(--neon-blue)) 45%, transparent); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); overflow: hidden; font-size: 12px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .next-up-list .nu-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; color: #f1f7fb; border-top: 1px solid rgba(255,255,255,0.07); }
 .next-up-list .nu-row:first-child { border-top: 0; }
