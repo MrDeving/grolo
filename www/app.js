@@ -780,7 +780,27 @@ const NEXT_UP_LIST_MAX = 5;
 function _nextUpIsSplit() {
     return (typeof getNextUpMode === 'function') && getNextUpMode() === 'split';
 }
+function _nextUpTime(q) {
+    let t = getNextReminderTime(q);
+    const d = getDueMs(q);
+    if (d !== null && d > Date.now() && (t === null || d < t)) t = d;
+    return t;
+}
 function getNextUpListItems() {
+    const split = _nextUpIsSplit();
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    const out = [];
+    (systemState.quests || []).forEach(q => {
+        if (q.completed) return;
+        const isDaily = q.type === 'daily' || !q.type;
+        if (split && wantDaily !== isDaily) return;
+        const t = _nextUpTime(q);
+        if (t !== null) out.push({ q: q, t: t, isDaily: isDaily });
+    });
+    out.sort((a, b) => a.t - b.t);
+    return out.slice(0, NEXT_UP_LIST_MAX);
+}
+function _getNextUpListItemsOld() {
     const split = _nextUpIsSplit();
     const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
     const out = [];
@@ -800,7 +820,87 @@ function closeNextUpList() {
     const b = document.getElementById('next-up-banner');
     if (b) b.classList.remove('open');
 }
+// Tap a task in the dropdown: go to its tab, scroll to it and flash it for a moment
+function goToNextUpTask(id, isDaily) {
+    closeNextUpList();
+    const tab = isDaily ? 'home' : 'quests';
+    const cur = (typeof currentActiveTab === 'undefined') ? 'home' : currentActiveTab;
+    const needSwitch = cur !== tab;
+    if (needSwitch) switchTab(tab);
+    setTimeout(function () {
+        let el = null;
+        document.querySelectorAll('.quest-swipe-wrapper').forEach(function (w) {
+            if (w.getAttribute('data-id') === String(id)) el = w;
+        });
+        if (!el) {
+            if (typeof showFloatingMsg === 'function') showFloatingMsg('That task is hidden by the current filter.', '#fbbf24');
+            return;
+        }
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+        el.classList.remove('nu-hl');
+        void el.offsetWidth;
+        el.classList.add('nu-hl');
+        setTimeout(function () { el.classList.remove('nu-hl'); }, 1800);
+    }, needSwitch ? 340 : 60);
+}
 function refreshNextUpList() {
+    const l = document.getElementById('next-up-list');
+    const b = document.getElementById('next-up-banner');
+    if (!l || !b || l.style.display === 'none') return;
+    if (b.style.display === 'none') { closeNextUpList(); return; }
+    const items = getNextUpListItems();
+    if (!items.length) { closeNextUpList(); return; }
+    const split = _nextUpIsSplit();
+    if (!l._nuBound) {
+        l._nuBound = true;
+        l.addEventListener('click', function (e) {
+            const r = e.target.closest ? e.target.closest('.nu-row') : null;
+            if (r) goToNextUpTask(r.getAttribute('data-qid'), r.getAttribute('data-daily') === '1');
+        });
+    }
+    // rows are only rebuilt when the list itself changes, so a tap is never lost to the 1-second refresh
+    const sig = (split ? 's' : 'g') + '|' + items.map(it => it.q.id + ':' + it.q.title).join('|');
+    if (l._nuSig !== sig) {
+        l._nuSig = sig;
+        l.textContent = '';
+        items.forEach((it, i) => {
+            const row = document.createElement('div');
+            row.className = 'nu-row';
+            row.setAttribute('data-qid', String(it.q.id));
+            row.setAttribute('data-daily', it.isDaily ? '1' : '0');
+            const n = document.createElement('span');
+            n.className = 'nu-n';
+            n.textContent = String(i + 1);
+            const title = document.createElement('span');
+            title.className = 'nu-rtitle';
+            title.textContent = it.q.title;
+            row.appendChild(n);
+            row.appendChild(title);
+            if (!split) {
+                const tag = document.createElement('span');
+                tag.className = 'nu-tag';
+                tag.textContent = it.isDaily ? 'DAILY' : 'QUEST';
+                row.appendChild(tag);
+            }
+            const tm = document.createElement('span');
+            tm.className = 'nu-rtime';
+            row.appendChild(tm);
+            l.appendChild(row);
+        });
+    }
+    const times = l.querySelectorAll('.nu-rtime');
+    items.forEach((it, i) => {
+        if (times[i]) times[i].textContent = 'in ' + formatCompactCountdown((it.t - Date.now()) / 1000);
+    });
+    const hdr = document.getElementById('shared-header');
+    if (hdr) {
+        const hr = hdr.getBoundingClientRect(), br = b.getBoundingClientRect();
+        l.style.top = (br.bottom - hr.top + 6) + 'px';
+        l.style.left = (br.left - hr.left) + 'px';
+        l.style.width = br.width + 'px';
+    }
+}
+function _refreshNextUpListOld() {
     const l = document.getElementById('next-up-list');
     const b = document.getElementById('next-up-banner');
     if (!l || !b || l.style.display === 'none') return;
@@ -868,6 +968,36 @@ function updateNextUpBanner() {
     syncHeaderHeight();
 }
 function _updateNextUpBanner() {
+    const el = document.getElementById('next-up-banner');
+    if (!el) return;
+    if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
+    let best = null, bq = null;
+    const splitMode = getNextUpMode() === 'split';
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    (systemState.quests || []).forEach(q => {
+        if (q.completed) return;
+        if (splitMode && wantDaily !== (q.type === 'daily' || !q.type)) return;
+        const t = _nextUpTime(q);
+        if (t !== null && (best === null || t < best)) { best = t; bq = q; }
+    });
+    if (!bq) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const nuLabel = el.querySelector('.next-up-label');
+    if (nuLabel) nuLabel.textContent = splitMode ? (wantDaily ? 'NEXT DAILY' : 'NEXT QUEST') : 'NEXT';
+    const txt = document.getElementById('next-up-text');
+    if (txt) {
+        txt.textContent = '';
+        const a = document.createElement('span');
+        a.className = 'nu-title';
+        a.textContent = bq.title;
+        const b = document.createElement('span');
+        b.className = 'nu-time';
+        b.textContent = 'in ' + formatCompactCountdown((best - Date.now()) / 1000);
+        txt.appendChild(a);
+        txt.appendChild(b);
+    }
+}
+function _updateNextUpBannerOld() {
     const el = document.getElementById('next-up-banner');
     if (!el) return;
     if (!getNextUpEnabled()) { el.style.display = 'none'; return; }

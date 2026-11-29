@@ -884,6 +884,13 @@ button.sci-fi-btn.filter-opt.active {
 .next-up-list .nu-rtitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .next-up-list .nu-tag { color: #9fb3c8; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; flex-shrink: 0; }
 .next-up-list .nu-rtime { color: var(--rank-color, var(--neon-blue)); font-weight: 700; flex-shrink: 0; }
+.next-up-list .nu-row { cursor: pointer; }
+.next-up-list .nu-row:active { background: rgba(255,255,255,0.08); }
+@keyframes nuHl {
+    0%, 65% { box-shadow: inset 0 0 0 2px var(--rank-color, var(--neon-blue)), inset 0 0 34px color-mix(in srgb, var(--rank-color, var(--neon-blue)) 55%, transparent); }
+    100% { box-shadow: inset 0 0 0 2px transparent, inset 0 0 0 transparent; }
+}
+.quest-swipe-wrapper.nu-hl .quest-item { animation: nuHl 1.8s ease-out 1; }
 .next-up-label { color: var(--neon-blue); font-weight: 800; font-size: 10px; letter-spacing: 2px; flex-shrink: 0; }
 
 .notif-snooze-row { display: flex; align-items: center; gap: 6px; padding: 6px 10px 0; }
