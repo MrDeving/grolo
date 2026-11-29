@@ -874,6 +874,36 @@ function _updateNextUpBanner() {
     let best = null, bq = null;
     const splitMode = getNextUpMode() === 'split';
     const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    (systemState.quests || []).forEach(q => {
+        if (q.completed) return;
+        if (splitMode && wantDaily !== (q.type === 'daily' || !q.type)) return;
+        const t = getNextReminderTime(q);
+        if (t !== null && (best === null || t < best)) { best = t; bq = q; }
+    });
+    if (!bq) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const nuLabel = el.querySelector('.next-up-label');
+    if (nuLabel) nuLabel.textContent = splitMode ? (wantDaily ? 'NEXT DAILY' : 'NEXT QUEST') : 'NEXT';
+    const txt = document.getElementById('next-up-text');
+    if (txt) {
+        txt.textContent = '';
+        const a = document.createElement('span');
+        a.className = 'nu-title';
+        a.textContent = bq.title;
+        const b = document.createElement('span');
+        b.className = 'nu-time';
+        b.textContent = 'in ' + formatCompactCountdown((best - Date.now()) / 1000);
+        txt.appendChild(a);
+        txt.appendChild(b);
+    }
+}
+/* OLD _updateNextUpBanner (broken duplicate, safe to delete)
+    const el = document.getElementById('next-up-banner');
+    if (!el) return;
+    if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
+    let best = null, bq = null;
+    const splitMode = getNextUpMode() === 'split';
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
     const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
     (systemState.quests || []).forEach(q => {
         if (q.completed) return;
@@ -902,6 +932,7 @@ function _updateNextUpBanner() {
     }
 }
 
+*/
 // ---- Sort by soonest ----
 function getSortSoonest() {
     try { return localStorage.getItem('sortSoonest') === 'on'; } catch (e) { return false; }
