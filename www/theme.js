@@ -260,6 +260,7 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
         document.documentElement.style.colorScheme = D.mode === 'light' ? 'light' : 'dark';
         const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', D.mode === 'light' ? '#f4f6fb' : '#030b16');
         if (window.syncAlarmTheme) window.syncAlarmTheme();
+        try { const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SystemBars; if (SB && SB.setStyle) SB.setStyle({ style: D.mode === 'light' ? 'LIGHT' : 'DARK' }); } catch (e) {}
     }
     function persist() { store.set(KEY, JSON.stringify(S)); }
 

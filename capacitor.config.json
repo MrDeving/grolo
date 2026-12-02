@@ -4,6 +4,11 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    },
     "LocalNotifications": {
       "sound": "mysound"
     }

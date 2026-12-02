@@ -123,6 +123,12 @@ body {
     padding-top: 1px !important; 
 }
 
+/* Edge-to-edge: content draws under the transparent status + navigation bars */
+.shared-header { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+#view-home, #view-quests { padding-top: calc(var(--hdr-h, 180px) + env(safe-area-inset-top, 0px)) !important; }
+#view-analytics { padding-top: calc(1px + env(safe-area-inset-top, 0px)) !important; }
+#view-profile, #view-arcade { padding-top: env(safe-area-inset-top, 0px); }
+
 /* Directional Classes for Swiping using GPU 3D Transforms */
 .view.active {
     visibility: visible;
@@ -2236,6 +2242,7 @@ button.sci-fi-btn.filter-opt.active {
     display: flex; align-items: center; justify-content: center;
 }
 .quest-header-actions { display: flex; gap: 20px; align-items: center; }
+.quest-header { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
 .header-text-btn { font-size: 14px; font-weight: 800; letter-spacing: 1px; cursor: pointer; text-transform: uppercase; }
 .header-text-btn.delete { color: var(--text-muted); }
 .header-text-btn.save { color: var(--neon-blue); }

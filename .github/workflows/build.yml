@@ -130,6 +130,13 @@ jobs:
                   registerPlugin(ImmersivePlugin.class);
                   registerPlugin(AlarmPlugin.class);
                   super.onCreate(savedInstanceState);
+                  // Edge-to-edge: transparent status + navigation bars, app draws behind them
+                  androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                  getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                  if (android.os.Build.VERSION.SDK_INT >= 29) {
+                      getWindow().setNavigationBarContrastEnforced(false);
+                  }
               }
 
               @Override
