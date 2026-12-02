@@ -1,7 +1,0 @@
-# edits go here
-=== FILE: www/index.html
-<<<<<<< SEARCH
-<title>The System</title>
-=======
-<title>The System</title>
->>>>>>> REPLACE
