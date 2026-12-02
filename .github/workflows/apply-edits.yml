@@ -1,0 +1,57 @@
+name: Apply edits
+
+# Edit edits.txt from your phone (GitHub app or github.com) and commit it.
+# The commit starts this workflow, which applies the edits, commits the result
+# to the repo, empties edits.txt, and then starts your build workflow.
+on:
+  push:
+    branches: [main]
+    paths: [edits.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apply-edits
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    # Don't react to the bot's own "clear edits.txt" commit
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Apply edits
+        run: |
+          set -o pipefail
+          python apply_edits.py edits.txt --yes --once 2>&1 | tee apply.log
+          # apply_edits.py exits 0 even when edits fail, so check its output
+          if grep -qE "FAILED|No edits found|Found no SEARCH|Unexpected error|ends in the middle|SEARCH block before" apply.log; then
+            echo "::error::Edits failed. See the log above. Nothing was committed."
+            exit 1
+          fi
+
+      - name: Commit changes
+        run: |
+          rm -rf .edit_backups apply.log
+          : > edits.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply edits from edits.txt"
+          git push
+
+      - name: Start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Change build.yml to the file name of your existing build workflow.
+        # That workflow needs "workflow_dispatch:" under "on:".
+        run: gh workflow run build.yml
