@@ -1,0 +1,145 @@
+=== FILE: www/theme.js
+<<<<<<< SEARCH
+['bolts', 'Lightning'], ['none', 'Off']];
+=======
+['bolts', 'Lightning'], ['sparkles', 'Sparkles'], ['bokeh', 'Bokeh'], ['blobs', 'Lava glow'], ['waves', 'Waves'], ['warp', 'Hyperspace'], ['fireworks', 'Fireworks'], ['confetti', 'Confetti'], ['glitch', 'Glitch'], ['ripples', 'Ripples'], ['rays', 'Light rays'], ['none', 'Off']];
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+let ME = [], MS = [], bolt = null, boltCD = 2, flashT = 0, mistSp = null, mistKey = '';
+=======
+let ME = [], MS = [], bolt = null, boltCD = 2, flashT = 0, mistSp = null, mistKey = '';
+    let FW = [], fwCD = 1, GL = null, glCD = 1;
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+else if (kind === 'stars' || kind === 'meteors' || kind === 'bolts') Object.assign(p,
+=======
+else if (kind === 'sparkles') Object.assign(p, { x: rnd(0, W), y: rnd(0, H), sz: rnd(4, 11), ph: rnd(0, 6.28), sp: rnd(.5, 1.5), hs: [0, 35, -25][Math.floor(rnd(0, 3))], rs: 0 });
+        else if (kind === 'bokeh') Object.assign(p, { x: rnd(0, W), y: first ? rnd(0, H) : H + 60, vy: -rnd(6, 18), vx: rnd(-5, 5), r: rnd(14, 46), ph: rnd(0, 6.28), a: rnd(.4, 1), hs: [0, 25, -25, 50][Math.floor(rnd(0, 4))] });
+        else if (kind === 'blobs') Object.assign(p, { x: rnd(0, W), y: rnd(0, H), r: rnd(Math.min(W, H) * .4, Math.min(W, H) * .75), vx: rnd(-16, 16), vy: rnd(-16, 16), hs: [0, 40, -40, 80][Math.floor(rnd(0, 4))] });
+        else if (kind === 'warp') Object.assign(p, { a: rnd(0, 6.2832), d: first ? rnd(0, Math.hypot(W, H) / 2) : rnd(0, 16), v: rnd(.7, 1.4) });
+        else if (kind === 'confetti') Object.assign(p, { x: rnd(0, W), y: first ? rnd(0, H) : rnd(-30, -6), vy: rnd(50, 110), vx: rnd(-14, 14), w: rnd(4, 8), hh: rnd(2, 4.5), rot: rnd(0, 6.28), rs: rnd(-5, 5), ph: rnd(0, 6.28), hs: [0, 45, 90, -45, -90, 180][Math.floor(rnd(0, 6))] });
+        else if (kind === 'ripples') Object.assign(p, { x: rnd(W * .1, W * .9), y: rnd(H * .1, H * .9), t: first ? rnd(0, 2) : 0, dur: rnd(2.6, 4.4), mr: rnd(60, 130) });
+        else if (kind === 'stars' || kind === 'meteors' || kind === 'bolts') Object.assign(p,
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+bolt = null; flashT = 0; boltCD = rnd(1, 2.5);
+=======
+bolt = null; flashT = 0; boltCD = rnd(1, 2.5); FW = []; fwCD = .4; GL = null; glCD = rnd(.5, 1.5);
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+bolts: 40 }[kind];
+=======
+bolts: 40, sparkles: 46, bokeh: 20, blobs: 8, warp: 90, confetti: 60, ripples: 9 }[kind];
+>>>>>>> REPLACE
+
+<<<<<<< SEARCH
+} else if (kind === 'grid') {
+=======
+} else if (kind === 'sparkles') {
+            for (const p of P) {
+                const sv = Math.sin(tAcc * p.sp + p.ph);
+                if (sv <= 0) { if (!p.rs) { p.rs = 1; p.x = rnd(0, W); p.y = rnd(0, H); } continue; }
+                p.rs = 0; const f = sv * sv * sv, r = p.sz * (.35 + .65 * f), c = (h + p.hs + 360) % 360;
+                ctx.fillStyle = hsl(c, s, light ? l : Math.min(86, l + 14), .12 * f); ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.6, 0, 6.28); ctx.fill();
+                ctx.fillStyle = hsl(c, s, light ? l : Math.min(90, l + 20), .95 * f);
+                ctx.beginPath(); ctx.moveTo(p.x, p.y - r); ctx.quadraticCurveTo(p.x, p.y, p.x + r, p.y); ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + r); ctx.quadraticCurveTo(p.x, p.y, p.x - r, p.y); ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r); ctx.fill();
+            }
+        } else if (kind === 'bokeh') {
+            ctx.lineWidth = 1.2;
+            for (const p of P) {
+                p.y += p.vy * dt; p.x += (p.vx + Math.sin(tAcc * .4 + p.ph) * 6) * dt; if (p.y < -60) spawn(p);
+                const f = p.a * (.65 + .35 * Math.sin(tAcc * .9 + p.ph)), c = (h + p.hs + 360) % 360, ll = light ? l : Math.min(82, l + 6);
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fillStyle = hsl(c, s, ll, f * .13); ctx.fill(); ctx.strokeStyle = hsl(c, s, ll, f * .4); ctx.stroke();
+            }
+        } else if (kind === 'blobs') {
+            for (const p of P) {
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                if ((p.x < 0 && p.vx < 0) || (p.x > W && p.vx > 0)) p.vx = -p.vx;
+                if ((p.y < 0 && p.vy < 0) || (p.y > H && p.vy > 0)) p.vy = -p.vy;
+                const c = (h + p.hs + 360) % 360, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+                g.addColorStop(0, hsl(c, s, l, light ? .2 : .26)); g.addColorStop(1, hsl(c, s, l, 0));
+                ctx.fillStyle = g; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+            }
+        } else if (kind === 'waves') {
+            for (let k = 0; k < 3; k++) {
+                const base = H * (.8 - k * .055), amp = 14 + k * 7, c = (h + k * 22) % 360;
+                ctx.fillStyle = hsl(c, s, l, light ? .09 + k * .02 : .13 + k * .03);
+                ctx.beginPath(); ctx.moveTo(0, H);
+                for (let x = 0; x <= W; x += 14) ctx.lineTo(x, base + Math.sin(x * .011 * (1 + k * .25) + tAcc * (.8 + k * .35) + k * 1.7) * amp + Math.sin(x * .027 - tAcc * .6 + k) * amp * .3);
+                ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+            }
+        } else if (kind === 'warp') {
+            const cx = W / 2, cy = H / 2, mx = Math.hypot(cx, cy); ctx.lineCap = 'round';
+            for (const p of P) {
+                p.d += (26 + p.d * 1.5) * p.v * dt; if (p.d > mx + 30) { spawn(p); continue; }
+                const q = p.d / mx, len = Math.min(p.d * .22, 70) + 2, co = Math.cos(p.a), si = Math.sin(p.a);
+                ctx.lineWidth = .6 + q * 1.8; ctx.strokeStyle = light ? hsl(h, s, l, Math.min(.85, q * 1.4)) : hsl(h, 55, 90, Math.min(.95, q * 1.6));
+                ctx.beginPath(); ctx.moveTo(cx + co * (p.d - len), cy + si * (p.d - len)); ctx.lineTo(cx + co * p.d, cy + si * p.d); ctx.stroke();
+            }
+            ctx.lineCap = 'butt';
+        } else if (kind === 'fireworks') {
+            fwCD -= dt;
+            if (fwCD <= 0 && FW.length < 4) { FW.push({ x: rnd(W * .15, W * .85), y: H + 6, ty: rnd(H * .18, H * .5), vy: -rnd(300, 420), ex: false, ps: [], hs: rnd(-40, 40) }); fwCD = rnd(.8, 2.2) / (.5 + S.density / 100); }
+            ctx.lineCap = 'round';
+            for (let i = FW.length - 1; i >= 0; i--) {
+                const f = FW[i], c = (h + f.hs + 360) % 360;
+                if (!f.ex) {
+                    f.y += f.vy * dt;
+                    ctx.lineWidth = 2; ctx.strokeStyle = A(.45); ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x, f.y + 16); ctx.stroke();
+                    ctx.fillStyle = A(.95); ctx.beginPath(); ctx.arc(f.x, f.y, 1.9, 0, 6.2832); ctx.fill();
+                    if (f.y <= f.ty) { f.ex = true; for (let k = 0; k < 30; k++) { const an = k / 30 * 6.2832 + rnd(-.1, .1), v = rnd(60, 170); f.ps.push({ x: f.x, y: f.y, vx: Math.cos(an) * v, vy: Math.sin(an) * v, life: 1 }); } }
+                } else {
+                    let any = false;
+                    for (const q of f.ps) {
+                        q.life -= dt * .75; if (q.life <= 0) continue; any = true;
+                        q.vx *= 1 - 1.4 * dt; q.vy = q.vy * (1 - 1.4 * dt) + 70 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+                        ctx.fillStyle = hsl(c, s, light ? l : Math.min(84, l + 10), q.life); ctx.beginPath(); ctx.arc(q.x, q.y, 1.2 + q.life * 1.4, 0, 6.2832); ctx.fill();
+                    }
+                    if (!any) FW.splice(i, 1);
+                }
+            }
+            ctx.lineCap = 'butt';
+        } else if (kind === 'confetti') {
+            for (const p of P) {
+                p.y += p.vy * dt; p.x += (p.vx + Math.sin(tAcc * 1.3 + p.ph) * 18) * dt; p.rot += p.rs * dt; if (p.y > H + 12) spawn(p);
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, .2 + .8 * Math.abs(Math.cos(tAcc * 2.4 + p.ph)));
+                ctx.fillStyle = hsl((h + p.hs + 360) % 360, Math.max(s, 70), light ? l : 66, .88); ctx.fillRect(-p.w / 2, -p.hh / 2, p.w, p.hh); ctx.restore();
+            }
+        } else if (kind === 'glitch') {
+            glCD -= dt;
+            if (glCD <= 0 && !GL) {
+                GL = { life: 1, bars: Array.from({ length: Math.round(rnd(3, 7)) }, () => ({ x: rnd(0, W * .5), y: rnd(0, H), h: rnd(3, 26), dx: rnd(-26, 26), w: rnd(.3, 1), hs: Math.random() < .5 ? -35 : 35 })) };
+                glCD = rnd(1.6, 4.5) / (.5 + S.density / 100);
+            }
+            if (GL) {
+                GL.life -= dt * 4;
+                if (GL.life <= 0) GL = null; else for (const b of GL.bars) {
+                    const a = GL.life * (Math.random() < .3 ? .4 : 1);
+                    ctx.fillStyle = hsl((h + b.hs + 360) % 360, s, light ? l : Math.min(80, l + 6), a * .22); ctx.fillRect(b.x + b.dx, b.y, W * b.w, b.h);
+                    ctx.fillStyle = A(a * .35); ctx.fillRect(b.x, b.y + b.h * .4, W * b.w * .6, 1.5);
+                }
+            }
+            const sy = (tAcc * 70) % (H + 120) - 60, g = ctx.createLinearGradient(0, sy - 60, 0, sy + 60);
+            g.addColorStop(0, A(0)); g.addColorStop(.5, A(light ? .06 : .09)); g.addColorStop(1, A(0));
+            ctx.fillStyle = g; ctx.fillRect(0, sy - 60, W, 120);
+        } else if (kind === 'ripples') {
+            ctx.lineWidth = 1.4;
+            for (const p of P) {
+                p.t += dt; if (p.t > p.dur) { spawn(p); continue; }
+                const q = p.t / p.dur, e = 1 - Math.pow(1 - q, 3);
+                for (let k = 0; k < 3; k++) { const rr = p.mr * e - k * 11; if (rr <= 0) continue; ctx.strokeStyle = A((1 - q) * (.6 - k * .17)); ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.2832); ctx.stroke(); }
+            }
+        } else if (kind === 'rays') {
+            const ox = W * (.84 + .05 * Math.sin(tAcc * .2)), oy = -30, len = Math.hypot(W, H) * 1.1;
+            for (let k = 0; k < 5; k++) {
+                const th = 1.95 + k * .15 + Math.sin(tAcc * .3 + k * 1.3) * .05, w = .05 + (k % 2) * .03, a = (light ? .1 : .16) * (.55 + .45 * Math.sin(tAcc * .6 + k * 2));
+                const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(th) * len, oy + Math.sin(th) * len);
+                g.addColorStop(0, A(a)); g.addColorStop(1, A(0));
+                ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(th - w) * len, oy + Math.sin(th - w) * len); ctx.lineTo(ox + Math.cos(th + w) * len, oy + Math.sin(th + w) * len); ctx.closePath(); ctx.fill();
+            }
+        } else if (kind === 'grid') {
+>>>>>>> REPLACE
