@@ -726,6 +726,23 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
             const fx = t.closest('[data-fx]'); if (fx) { S.fx = fx.dataset.fx; pop(fx); changed(); return; }
             const tg = t.closest('[data-tg]'); if (tg) { const k = tg.dataset.tg; S[k] = !S[k]; if (k === 'burst' && S.burst && !S.saver) window.themeBurst('easy'); changed(); return; }
         });
+        // swipe left/right anywhere in the studio to change tabs (sliders are excluded so dragging them still works)
+        let swX = 0, swY = 0, swT = 0, swOn = false;
+        studio.addEventListener('touchstart', e => {
+            swOn = e.touches.length === 1 && !e.target.closest('input[type=range]');
+            if (!swOn) return;
+            swX = e.touches[0].clientX; swY = e.touches[0].clientY; swT = Date.now();
+        }, { passive: true });
+        studio.addEventListener('touchend', e => {
+            if (!swOn) return; swOn = false;
+            const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - swT > 700) return;
+            const i = PANES.indexOf(pane) + (dx < 0 ? 1 : -1);
+            if (i < 0 || i >= PANES.length) return;
+            pane = PANES[i]; syncStudio();
+            const body = studio.querySelector('.ts-body'); if (body) body.scrollTop = 0;
+        }, { passive: true });
+        studio.addEventListener('touchcancel', () => { swOn = false; }, { passive: true });
         studio.addEventListener('input', e => {
             const id = e.target.id, v = +e.target.value;
             if (id === 'ts-hue') { S.custom = true; S.hue = v; changed({ fx: false }); return; }
