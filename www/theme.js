@@ -45,7 +45,7 @@
     const RANK_FX = { E: 'mist', D: 'bubbles', C: 'fireflies', B: 'storm', A: 'sigils', S: 'bolts' };
     const RANKS = [['E', '#b57a50', 0], ['D', '#8faec6', 7], ['C', '#00ffaa', 15], ['B', '#00f0ff', 24], ['A', '#cc44ff', 34], ['S', '#ffb700', 45]]
         .map(([k, hex, lv]) => { const c = hexToHsl(hex); return Object.assign({ id: 'rank' + k, name: k + '-Rank', sub: lv ? 'LEVEL ' + lv : 'START', lv, fx: RANK_FX[k] || 'motes', bgH: c.h }, c); });
-    const FX = [['auto', 'Theme default'], ['embers', 'Embers'], ['motes', 'Shadow motes'], ['snow', 'Snow'], ['petals', 'Petals'], ['rain', 'Matrix rain'], ['stars', 'Stars'], ['aurora', 'Aurora'], ['grid', 'Synth grid'], ['fireflies', 'Fireflies'], ['storm', 'Thunderstorm'], ['meteors', 'Meteor shower'], ['mist', 'Shadow mist'], ['bubbles', 'Bubbles'], ['sigils', 'Sigils'], ['bolts', 'Lightning'], ['sparkles', 'Sparkles'], ['bokeh', 'Bokeh'], ['blobs', 'Lava glow'], ['waves', 'Waves'], ['warp', 'Hyperspace'], ['fireworks', 'Fireworks'], ['confetti', 'Confetti'], ['glitch', 'Glitch'], ['ripples', 'Ripples'], ['rays', 'Light rays'], ['none', 'Off']];
+    const FX = [['auto', 'Theme default'], ['embers', 'Embers'], ['motes', 'Shadow motes'], ['snow', 'Snow'], ['petals', 'Petals'], ['rain', 'Matrix rain'], ['stars', 'Stars'], ['aurora', 'Aurora'], ['grid', 'Synth grid'], ['fireflies', 'Fireflies'], ['storm', 'Thunderstorm'], ['meteors', 'Meteor shower'], ['mist', 'Shadow mist'], ['bubbles', 'Bubbles'], ['sigils', 'Sigils'], ['bolts', 'Lightning'], ['sparkles', 'Sparkles'], ['bokeh', 'Bokeh'], ['blobs', 'Lava glow'], ['waves', 'Waves'], ['warp', 'Hyperspace'], ['fireworks', 'Fireworks'], ['confetti', 'Confetti'], ['glitch', 'Glitch'], ['ripples', 'Ripples'], ['rays', 'Light rays'], ['hearts', 'Floating hearts'], ['leaves', 'Autumn leaves'], ['droplets', 'Window rain'], ['vhs', 'VHS tape'], ['grain', 'Film grain'], ['equalizer', 'Equalizer'], ['leak', 'Light leaks'], ['disco', 'Disco beams'], ['none', 'Off']];
     const DEFAULTS = { mode: 'dark', pack: 'system', custom: false, hue: 199, fx: 'none', density: 45, speed: 50, glass: 55, radius: 16, burst: true, saver: false };
 
     let S = Object.assign({}, DEFAULTS);
@@ -268,6 +268,7 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
     let cv = null, ctx = null, W = 0, H = 0, P = [], B = [], cols = [], running = false, last = 0, tAcc = 0, kind = 'none';
     let ME = [], MS = [], bolt = null, boltCD = 2, flashT = 0, mistSp = null, mistKey = '';
     let FW = [], fwCD = 1, GL = null, glCD = 1;
+    let GR = null;
     const rnd = (a, b) => a + Math.random() * (b - a);
     const rch = () => '01ｱｲｳｴｵｶｷｸｹｺｻｼｽ'.charAt(Math.floor(Math.random() * 15));
     function sizeCanvas() {
@@ -295,13 +296,16 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
         else if (kind === 'warp') Object.assign(p, { a: rnd(0, 6.2832), d: first ? rnd(0, Math.hypot(W, H) / 2) : rnd(0, 16), v: rnd(.7, 1.4) });
         else if (kind === 'confetti') Object.assign(p, { x: rnd(0, W), y: first ? rnd(0, H) : rnd(-30, -6), vy: rnd(50, 110), vx: rnd(-14, 14), w: rnd(4, 8), hh: rnd(2, 4.5), rot: rnd(0, 6.28), rs: rnd(-5, 5), ph: rnd(0, 6.28), hs: [0, 45, 90, -45, -90, 180][Math.floor(rnd(0, 6))] });
         else if (kind === 'ripples') Object.assign(p, { x: rnd(W * .1, W * .9), y: rnd(H * .1, H * .9), t: first ? rnd(0, 2) : 0, dur: rnd(2.6, 4.4), mr: rnd(60, 130) });
+        else if (kind === 'hearts') Object.assign(p, { x: rnd(0, W), y: first ? rnd(0, H) : H + 20, vy: -rnd(22, 60), r: rnd(5, 13), ph: rnd(0, 6.28), a: rnd(.35, .8), hs: [0, -20, 20][Math.floor(rnd(0, 3))] });
+        else if (kind === 'leaves') Object.assign(p, { x: rnd(-20, W), y: first ? rnd(0, H) : -14, vy: rnd(24, 56), vx: rnd(-8, 22), r: rnd(5, 10), ph: rnd(0, 6.28), rot: rnd(0, 6.28), rs: rnd(-2, 2), a: rnd(.6, .9), hs: [-30, -10, 10, 25][Math.floor(rnd(0, 4))] });
+        else if (kind === 'droplets') Object.assign(p, { x: rnd(0, W), y: rnd(0, H), r: rnd(1.6, 4.6), cd: rnd(.5, 9), sl: 0, vy: 0, tr: 0 });
         else if (kind === 'stars' || kind === 'meteors' || kind === 'bolts') Object.assign(p, { x: rnd(0, W), y: rnd(0, H), r: rnd(.5, 1.7), ph: rnd(0, 6.28), sp: rnd(.6, 2) });
     }
     function initFx() {
         if (!D) return; kind = activeKind(); P = []; cols = []; ME = []; MS = []; bolt = null; flashT = 0; boltCD = rnd(1, 2.5); FW = []; fwCD = .4; GL = null; glCD = rnd(.5, 1.5);
         if (kind === 'none' && !B.length) { if (cv) { cv.style.display = 'none'; } return; }
         ensureCanvas(); cv.style.display = 'block';
-        const dn = S.density / 100, n = { embers: 70, motes: 50, snow: 100, petals: 30, stars: 80, fireflies: 40, bubbles: 26, sigils: 20, storm: 110, meteors: 55, bolts: 40, sparkles: 46, bokeh: 20, blobs: 8, warp: 90, confetti: 60, ripples: 9 }[kind];
+        const dn = S.density / 100, n = { embers: 70, motes: 50, snow: 100, petals: 30, stars: 80, fireflies: 40, bubbles: 26, sigils: 20, storm: 110, meteors: 55, bolts: 40, sparkles: 46, bokeh: 20, blobs: 8, warp: 90, confetti: 60, ripples: 9, hearts: 28, leaves: 26, droplets: 34 }[kind];
         if (n) for (let i = 0; i < Math.round(n * dn); i++) { const p = {}; spawn(p, true); P.push(p); }
         if (kind === 'mist') for (let i = 0, nm = Math.max(3, Math.round(8 * dn)); i < nm; i++) MS.push({ x: rnd(0, W), y: rnd(H * .1, H * .95), s: rnd(280, 520), vx: rnd(5, 14) * (Math.random() < .5 ? 1 : -1), a: rnd(.07, .15), ph: rnd(0, 6.28) });
         if (kind === 'rain') { const cw = 14, nc = Math.floor(W / cw); for (let i = 0; i < nc; i++) if (Math.random() < .2 + dn * .55) cols.push({ x: i * cw + 2, y: rnd(-H, H), v: rnd(60, 160), ch: Array.from({ length: 12 }, rch) }); }
@@ -536,6 +540,71 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
                 const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(th) * len, oy + Math.sin(th) * len);
                 g.addColorStop(0, A(a)); g.addColorStop(1, A(0));
                 ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(th - w) * len, oy + Math.sin(th - w) * len); ctx.lineTo(ox + Math.cos(th + w) * len, oy + Math.sin(th + w) * len); ctx.closePath(); ctx.fill();
+            }
+        } else if (kind === 'hearts') for (const p of P) {
+            p.y += p.vy * dt; p.x += Math.sin(tAcc * 1.1 + p.ph) * 14 * dt; if (p.y < -20) spawn(p);
+            const r = p.r * (1 + .08 * Math.sin(tAcc * 4 + p.ph)), c = (h + p.hs + 360) % 360;
+            ctx.fillStyle = hsl(c, Math.max(s, 70), light ? l : Math.min(74, l + 6), p.a);
+            ctx.beginPath(); ctx.moveTo(p.x, p.y + r * .9);
+            ctx.bezierCurveTo(p.x - r * 1.5, p.y - r * .2, p.x - r * .7, p.y - r * 1.3, p.x, p.y - r * .4);
+            ctx.bezierCurveTo(p.x + r * .7, p.y - r * 1.3, p.x + r * 1.5, p.y - r * .2, p.x, p.y + r * .9); ctx.fill();
+        } else if (kind === 'leaves') for (const p of P) {
+            p.y += p.vy * dt; p.x += (p.vx + Math.sin(tAcc * 1.2 + p.ph) * 20) * dt; p.rot += p.rs * dt; if (p.y > H + 16 || p.x > W + 16 || p.x < -40) spawn(p);
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, .45 + .55 * Math.abs(Math.cos(tAcc * 1.5 + p.ph)));
+            ctx.fillStyle = hsl((h + p.hs + 360) % 360, Math.max(s, 60), light ? l : Math.min(66, l), p.a);
+            ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.quadraticCurveTo(0, -p.r * .9, p.r, 0); ctx.quadraticCurveTo(0, p.r * .9, -p.r, 0); ctx.fill();
+            ctx.strokeStyle = hsl(h, s, light ? Math.max(10, l - 12) : 20, .5); ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.lineTo(p.r, 0); ctx.stroke(); ctx.restore();
+        } else if (kind === 'droplets') {
+            ctx.lineCap = 'round';
+            for (const p of P) {
+                if (p.sl > 0) {
+                    const d = Math.min(p.sl, p.vy * dt); p.y += d; p.sl -= d; p.tr = Math.min(p.tr + d, 70);
+                    ctx.lineWidth = p.r * .7; ctx.strokeStyle = A(.1); ctx.beginPath(); ctx.moveTo(p.x, p.y - p.tr); ctx.lineTo(p.x, p.y); ctx.stroke();
+                    if (p.sl <= 0 || p.y > H) { if (p.y > H || Math.random() < .5) spawn(p); else { p.tr = 0; p.sl = 0; p.cd = rnd(2, 9); } }
+                } else { p.cd -= dt; if (p.cd <= 0) { p.sl = rnd(40, 200); p.vy = rnd(50, 150); } }
+                ctx.fillStyle = A(.14); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+                ctx.fillStyle = light ? A(.5) : hsl(h, 40, 96, .55); ctx.beginPath(); ctx.arc(p.x - p.r * .3, p.y - p.r * .3, Math.max(.6, p.r * .28), 0, 6.2832); ctx.fill();
+            }
+            ctx.lineCap = 'butt';
+        } else if (kind === 'vhs') {
+            ctx.fillStyle = light ? hsl(h, s, l, .05) : hsl(h, 20, 80, .05);
+            for (let y = (tAcc * 12) % 4; y < H; y += 4) ctx.fillRect(0, y, W, 1.4);
+            const ty = (tAcc * 90) % (H + 160) - 80, vg = ctx.createLinearGradient(0, ty - 70, 0, ty + 70);
+            vg.addColorStop(0, A(0)); vg.addColorStop(.5, A(light ? .08 : .12)); vg.addColorStop(1, A(0)); ctx.fillStyle = vg; ctx.fillRect(0, ty - 70, W, 140);
+            if (Math.sin(tAcc * 1.7) > .93) {
+                const gy = rnd(0, H);
+                ctx.fillStyle = hsl((h + 35) % 360, s, light ? l : 70, .14); ctx.fillRect(rnd(-20, 20), gy, W, rnd(2, 8));
+                ctx.fillStyle = hsl((h - 35 + 360) % 360, s, light ? l : 70, .12); ctx.fillRect(rnd(-20, 20), gy + 2, W, rnd(1, 4));
+            }
+            ctx.fillStyle = hsl(0, 0, light ? 20 : 90, .015 * Math.sin(tAcc * 40) + .02); ctx.fillRect(0, 0, W, H);
+        } else if (kind === 'grain') {
+            if (!GR) {
+                const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d'), im = gx.createImageData(128, 128);
+                for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+                gx.putImageData(im, 0, 0); GR = ctx.createPattern(gc, 'repeat');
+            }
+            ctx.save(); ctx.translate(-Math.floor(rnd(0, 128)), -Math.floor(rnd(0, 128))); ctx.globalAlpha = light ? .1 : .09; ctx.fillStyle = GR; ctx.fillRect(0, 0, W + 128, H + 128); ctx.restore();
+        } else if (kind === 'equalizer') {
+            const bw = 12, gap = 4, nb = Math.ceil(W / (bw + gap)), mh = H * .22;
+            for (let i = 0; i < nb; i++) {
+                const v = .5 + .5 * Math.sin(tAcc * 3.1 + i * .55) * Math.sin(tAcc * 1.7 + i * .21 + 1.3), hh = 8 + v * mh * (.6 + .4 * Math.abs(Math.sin(i * .9 + tAcc * 5.3))), x = i * (bw + gap) + 1;
+                const eg = ctx.createLinearGradient(0, H - hh, 0, H); eg.addColorStop(0, hsl((h + i * 3) % 360, s, light ? l : Math.min(80, l + 8), .55)); eg.addColorStop(1, hsl(h, s, l, .08));
+                ctx.fillStyle = eg; ctx.fillRect(x, H - hh, bw, hh);
+            }
+        } else if (kind === 'leak') {
+            for (let k = 0; k < 3; k++) {
+                const x = (W + 400) * ((tAcc * .025 + k * .34) % 1) - 200, c = (h + [30, -25, 55][k] + 360) % 360, a = (light ? .14 : .22) * (.6 + .4 * Math.sin(tAcc * .7 + k * 2.1));
+                const lg = ctx.createLinearGradient(x - 130, 0, x + 130, 0);
+                lg.addColorStop(0, hsl(c, s, l, 0)); lg.addColorStop(.5, hsl(c, Math.max(s, 75), light ? l : Math.min(70, l + 8), a)); lg.addColorStop(1, hsl(c, s, l, 0));
+                ctx.save(); ctx.transform(1, 0, -.4, 1, H * .2, 0); ctx.fillStyle = lg; ctx.fillRect(x - 130, 0, 260, H); ctx.restore();
+            }
+        } else if (kind === 'disco') {
+            const dl = Math.hypot(W, H) * 1.1;
+            for (let k = 0; k < 4; k++) {
+                const ox = k % 2 ? W * .9 : W * .1, oy = -20, th = 1.57 + Math.sin(tAcc * (.7 + k * .23) + k * 1.9) * .75, w = .07, c = (h + k * 70) % 360;
+                const dg = ctx.createLinearGradient(ox, oy, ox + Math.cos(th) * dl, oy + Math.sin(th) * dl);
+                dg.addColorStop(0, hsl(c, Math.max(s, 70), light ? l : Math.min(74, l + 8), light ? .2 : .3)); dg.addColorStop(1, hsl(c, s, l, 0));
+                ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(th - w) * dl, oy + Math.sin(th - w) * dl); ctx.lineTo(ox + Math.cos(th + w) * dl, oy + Math.sin(th + w) * dl); ctx.closePath(); ctx.fill();
             }
         } else if (kind === 'grid') {
             const hz = H * .62, sun = ctx.createLinearGradient(0, hz - 130, 0, hz);
