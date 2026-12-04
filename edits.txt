@@ -1,0 +1,127 @@
+=== FILE: www/app.js
+<<<<<<< SEARCH
+// --- NEW HELPER: Checks if a Daily Quest is supposed to happen on a specific date ---
+=======
+// --- The app's "day" starts at the Daily Reset Time (not always midnight) ---
+// Returns a Date whose calendar day is the current game-day.
+function getGameDate(d) {
+    const base = d ? new Date(d) : new Date();
+    const { h, m } = getResetTime();
+    if (base.getHours() < h || (base.getHours() === h && base.getMinutes() < m)) {
+        base.setDate(base.getDate() - 1);
+    }
+    return base;
+}
+
+// --- NEW HELPER: Checks if a Daily Quest is supposed to happen on a specific date ---
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const dateStr = now.toLocaleDateString('en-US', optionsDate).toUpperCase();
+=======
+window._lastGameDateStr = getGameDate(now).toDateString();
+const dateStr = getGameDate(now).toLocaleDateString('en-US', optionsDate).toUpperCase();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const dayStr = now.toLocaleDateString('en-US', optionsDay).toUpperCase();
+=======
+const dayStr = getGameDate(now).toLocaleDateString('en-US', optionsDay).toUpperCase();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+// Auto-refresh date display at midnight
+=======
+// Auto-refresh date display (and run the daily reset) when the game-day changes at the reset time
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+if (d2.getHours() === 0 && d2.getMinutes() === 0 && d2.getSeconds() === 0) {
+=======
+const _gd = getGameDate(d2);
+        if (window._lastGameDateStr !== _gd.toDateString()) {
+            window._lastGameDateStr = _gd.toDateString();
+            try { checkDailyReset(); renderQuests(); updateStats(); } catch (e) {}
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const newDate = d2.toLocaleDateString('en-US', optDate).toUpperCase();
+=======
+const newDate = _gd.toLocaleDateString('en-US', optDate).toUpperCase();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const newDay = d2.toLocaleDateString('en-US', optDay).toUpperCase();
+=======
+const newDay = _gd.toLocaleDateString('en-US', optDay).toUpperCase();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+if (isDaily && !isQuestActiveOnDate(quest, now)) return;
+=======
+if (isDaily && !isQuestActiveOnDate(quest, getGameDate(now))) return;
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+if (!isQuestActiveOnDate(quest, new Date())) return;
+=======
+if (!isQuestActiveOnDate(quest, getGameDate())) return;
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const dueToday = dailies.filter(q => isQuestActiveOnDate(q, new Date()));
+=======
+const dueToday = dailies.filter(q => isQuestActiveOnDate(q, getGameDate()));
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const _today = new Date();
+=======
+const _today = getGameDate();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const yesterday = new Date();
+=======
+const yesterday = getGameDate();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+} else if (last !== todayStr) {
+=======
+} else if (last !== getGameDate().toDateString()) {
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+quest.lastStreakDate = todayStr;
+=======
+quest.lastStreakDate = getGameDate().toDateString();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+systemState.lastCompletedDate = new Date().toDateString(); // Register that work was done today
+=======
+systemState.lastCompletedDate = getGameDate().toDateString(); // Register that work was done today
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+localStorage.setItem('lastLoginDate', todayStr);
+=======
+localStorage.setItem('lastLoginDate', getGameDate().toDateString());
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+systemState.lastCompletedDate = todayStr;
+=======
+systemState.lastCompletedDate = getGameDate().toDateString();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+localStorage.setItem('lastLoginDate', new Date().toDateString());
+=======
+localStorage.setItem('lastLoginDate', getGameDate().toDateString());
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const yesterday = new Date(Date.now() - 86400000);
+=======
+const yesterday = getGameDate();
+                yesterday.setDate(yesterday.getDate() - 1);
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+systemState.lastCompletedDate === new Date().toDateString() ||
+=======
+systemState.lastCompletedDate === getGameDate().toDateString() ||
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const wasActive = isQuestActiveOnDate(q, new Date(Date.now() - 86400000));
+=======
+const wasActive = isQuestActiveOnDate(q, new Date(getGameDate().getTime() - 86400000));
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const yesterdayDate = new Date();
+=======
+const yesterdayDate = getGameDate();
+>>>>>>> REPLACE
