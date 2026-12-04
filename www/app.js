@@ -522,8 +522,9 @@ function initDates() {
     const optionsDate = { month: 'long', day: 'numeric', year: 'numeric' };
     const optionsDay = { weekday: 'long' };
     
-const dateStr = now.toLocaleDateString('en-US', optionsDate).toUpperCase();
-    const dayStr = now.toLocaleDateString('en-US', optionsDay).toUpperCase();
+window._lastGameDateStr = getGameDate(now).toDateString();
+const dateStr = getGameDate(now).toLocaleDateString('en-US', optionsDate).toUpperCase();
+    const dayStr = getGameDate(now).toLocaleDateString('en-US', optionsDay).toUpperCase();
     
     const hDate = document.getElementById('current-date');
     const hDay = document.getElementById('current-day');
@@ -539,14 +540,17 @@ const dateStr = now.toLocaleDateString('en-US', optionsDate).toUpperCase();
     if (pDate) pDate.textContent = dateStr;
     if (pDay) pDay.textContent = dayStr;
     
-    // Auto-refresh date display at midnight
+    // Auto-refresh date display (and run the daily reset) when the game-day changes at the reset time
     setInterval(() => {
         const d2 = new Date();
-        if (d2.getHours() === 0 && d2.getMinutes() === 0 && d2.getSeconds() === 0) {
+        const _gd = getGameDate(d2);
+        if (window._lastGameDateStr !== _gd.toDateString()) {
+            window._lastGameDateStr = _gd.toDateString();
+            try { checkDailyReset(); renderQuests(); updateStats(); } catch (e) {}
             const optDate = { month: 'long', day: 'numeric', year: 'numeric' };
             const optDay = { weekday: 'long' };
-            const newDate = d2.toLocaleDateString('en-US', optDate).toUpperCase();
-            const newDay = d2.toLocaleDateString('en-US', optDay).toUpperCase();
+            const newDate = _gd.toLocaleDateString('en-US', optDate).toUpperCase();
+            const newDay = _gd.toLocaleDateString('en-US', optDay).toUpperCase();
             ['current-date','quests-current-date','profile-current-date'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = newDate; });
             ['current-day','quests-current-day','profile-current-day'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = newDay; });
         }
@@ -603,7 +607,7 @@ const dateStr = now.toLocaleDateString('en-US', optionsDate).toUpperCase();
                 const isDaily = quest.type === 'daily' || !quest.type;
                 
                 // If it's a daily, ensure it's actually scheduled for today before ringing!
-                if (isDaily && !isQuestActiveOnDate(quest, now)) return;
+                if (isDaily && !isQuestActiveOnDate(quest, getGameDate(now))) return;
 
                 quest.reminders.forEach(rem => {
                     let shouldRing = false;
@@ -1250,6 +1254,17 @@ function updateReminderCountdowns() {
     });
 }
 
+// --- The app's "day" starts at the Daily Reset Time (not always midnight) ---
+// Returns a Date whose calendar day is the current game-day.
+function getGameDate(d) {
+    const base = d ? new Date(d) : new Date();
+    const { h, m } = getResetTime();
+    if (base.getHours() < h || (base.getHours() === h && base.getMinutes() < m)) {
+        base.setDate(base.getDate() - 1);
+    }
+    return base;
+}
+
 // --- NEW HELPER: Checks if a Daily Quest is supposed to happen on a specific date ---
 function isQuestActiveOnDate(quest, dateObj) {
     if (!quest.schedule) return true;
@@ -1337,7 +1352,7 @@ function renderQuests() {
 
         // --- SCHEDULING FILTER (DAILIES ONLY) ---
         if (isDaily && activeFilter !== 'all') {
-            if (!isQuestActiveOnDate(quest, new Date())) return;
+            if (!isQuestActiveOnDate(quest, getGameDate())) return;
         }
         
         // --- VISIBILITY RULES ---
@@ -1485,7 +1500,7 @@ function renderQuests() {
 
     if (homeContainer && homeContainer.children.length === 0) {
         const dailies = systemState.quests.filter(q => q.type === 'daily' || !q.type);
-        const dueToday = dailies.filter(q => isQuestActiveOnDate(q, new Date()));
+        const dueToday = dailies.filter(q => isQuestActiveOnDate(q, getGameDate()));
         let el;
         if (dailies.length === 0) {
             el = makeEmpty({ kind: 'fresh', eyebrow: 'DAILY QUESTS', title: 'NO DAILIES ASSIGNED', sub: 'Tap + to register your first daily quest.' });
@@ -1643,19 +1658,19 @@ function toggleQuest(id) {
         if (isDaily) {
             const todayStr = new Date().toDateString();
             const last = quest.lastStreakDate;
-            const yesterday = new Date();
+            const yesterday = getGameDate();
             yesterday.setDate(yesterday.getDate() - 1);
             const yesterdayStr = yesterday.toDateString();
             if (last === yesterdayStr || last === null || last === undefined) {
                 quest.dailyStreak = (quest.dailyStreak ?? 0) + 1;
-            } else if (last !== todayStr) {
+            } else if (last !== getGameDate().toDateString()) {
                 quest.dailyStreak = 1; // missed a day, reset
             }
-            quest.lastStreakDate = todayStr;
+            quest.lastStreakDate = getGameDate().toDateString();
         }
         
         if (isDaily) {
-            systemState.lastCompletedDate = new Date().toDateString(); // Register that work was done today
+            systemState.lastCompletedDate = getGameDate().toDateString(); // Register that work was done today
             
             if (!systemState.streakIncrementedToday) {
                 systemState.streak += 1;
@@ -1718,7 +1733,7 @@ function toggleQuest(id) {
 
     // --- DAILY BONUS CHECK: Did completing this quest finish ALL daily quests? ---
     const _dailyQuests = systemState.quests.filter(q => q.type === 'daily' || !q.type);
-    const _today = new Date();
+    const _today = getGameDate();
     const _dueDailies = _dailyQuests.filter(q => isQuestActiveOnDate(q, _today));
     const _allDone = _dueDailies.length > 0 && _dueDailies.every(q => q.completed);
 
@@ -4455,9 +4470,9 @@ function importData(event) {
             if (loadedData.hunterAvatar) localStorage.setItem('hunterAvatar', loadedData.hunterAvatar);
             if (loadedData.dateJoined) localStorage.setItem('dateJoined', loadedData.dateJoined);
             const todayStr = new Date().toDateString();
-            localStorage.setItem('lastLoginDate', todayStr);
+            localStorage.setItem('lastLoginDate', getGameDate().toDateString());
             if (!systemState.lastCompletedDate) {
-                systemState.lastCompletedDate = todayStr;
+                systemState.lastCompletedDate = getGameDate().toDateString();
             }
             window._justImported = true;
             setTimeout(() => { window._justImported = false; }, 3000);
@@ -4499,7 +4514,7 @@ function reloadSaveFile() {
             if (loadedData.hunterName) localStorage.setItem('hunterName', loadedData.hunterName);
             if (loadedData.hunterAvatar) localStorage.setItem('hunterAvatar', loadedData.hunterAvatar);
             if (loadedData.dateJoined) localStorage.setItem('dateJoined', loadedData.dateJoined);
-            localStorage.setItem('lastLoginDate', new Date().toDateString());
+            localStorage.setItem('lastLoginDate', getGameDate().toDateString());
             
             // Save and refresh UI
             saveGameState();
@@ -4641,7 +4656,8 @@ function checkDailyReset() {
                 systemState._titleFlags._hadStreakReset = true;
             } else if (daysDiff === 1) {
                 const lastLoginDateStr = new Date(lastLogin).toDateString();
-                const yesterday = new Date(Date.now() - 86400000);
+                const yesterday = getGameDate();
+                yesterday.setDate(yesterday.getDate() - 1);
                 const anyDueYesterdayCompleted = systemState.quests.some(q => {
                     const isDaily = q.type === 'daily' || !q.type;
                     return isDaily && isQuestActiveOnDate(q, yesterday) && q.lastStreakDate === lastLoginDateStr;
@@ -4654,7 +4670,7 @@ function checkDailyReset() {
                     systemState.lastCompletedDate === lastLogin ||
                     systemState.lastCompletedDate === lastLoginDateStr ||
                     systemState.lastCompletedDate === today ||
-                    systemState.lastCompletedDate === new Date().toDateString() ||
+                    systemState.lastCompletedDate === getGameDate().toDateString() ||
                     anyDueYesterdayCompleted ||
                     anyDueYesterdayStreaked
                 );
@@ -4714,7 +4730,7 @@ function finishDailyReset(today) {
         if (q.type === 'daily' || !q.type) {
             // If it was due yesterday and wasn't completed, reset streak
             if (!q.completed) {
-                const wasActive = isQuestActiveOnDate(q, new Date(Date.now() - 86400000));
+                const wasActive = isQuestActiveOnDate(q, new Date(getGameDate().getTime() - 86400000));
                 if (wasActive) {
                     q.dailyStreak = 0;
                     q.lastStreakDate = null;
@@ -4741,7 +4757,7 @@ function finishDailyReset(today) {
     }
 
     // --- Save yesterday's XP to History before resetting ---
-    const yesterdayDate = new Date();
+    const yesterdayDate = getGameDate();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
     const dayLabel = yesterdayDate.toLocaleDateString('en-US', { weekday: 'short' }).charAt(0);
 
