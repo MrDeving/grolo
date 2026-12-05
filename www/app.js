@@ -895,7 +895,7 @@ function refreshNextUpList() {
     const times = l.querySelectorAll('.nu-rtime');
     items.forEach((it, i) => {
         if (times[i]) {
-            times[i].textContent = 'in ' + formatBannerCountdown((it.t - Date.now()) / 1000);
+            times[i].textContent = bannerCountdownLabel((it.t - Date.now()) / 1000);
             const lv = _nuLevel(it.q, it.t);
             const rw = times[i].parentNode;
             if (rw && rw.classList) {
@@ -1025,6 +1025,11 @@ function _updateNextUpBanner() {
 // Banner countdown with unit labels:
 // 45sec | 12min 5sec | 1hr 12min 5sec | 5d 3hr | 2w 4d | 3mo 2w | 1yr 6mo
 // (month = 30 days, year = 365 days)
+// Under a day left: no "in" label (45sec, 12min 5sec, 1hr 12min 5sec). A day or more: "in 5d 3hr".
+function bannerCountdownLabel(sec) {
+    const t = formatBannerCountdown(sec);
+    return Math.max(0, Math.round(sec)) >= 86400 ? 'in ' + t : t;
+}
 function formatBannerCountdown(s) {
     s = Math.max(0, Math.round(s));
     const d = Math.floor(s / 86400);
@@ -1061,7 +1066,7 @@ function _updateNextUpBannerCore() {
         a.textContent = bq.title;
         const b = document.createElement('span');
         b.className = 'nu-time';
-        b.textContent = 'in ' + formatBannerCountdown((best - Date.now()) / 1000);
+        b.textContent = bannerCountdownLabel((best - Date.now()) / 1000);
         txt.appendChild(a);
         txt.appendChild(b);
     }

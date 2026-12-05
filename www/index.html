@@ -5,11 +5,67 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>The System</title>
     <link rel="stylesheet" href="style.css">
+    <style id="splash-css">
+        #splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:#020617;background-image:radial-gradient(circle at center,#0f172a 0%,#020617 100%)}
+        #splash .sp-logo{position:relative;width:min(86vw,440px);aspect-ratio:1/1}
+        #splash .sp-logo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+        #splash path{fill:none;stroke-width:58;stroke-linecap:round;stroke-dasharray:1 2;animation:spDraw .85s ease-out both}
+        #splash .sp-a{animation:spA .9s cubic-bezier(.2,.75,.25,1) both}
+        #splash .sp-b{animation:spB .9s cubic-bezier(.2,.75,.25,1) both}
+        #splash.out{pointer-events:none;animation:spBg .5s ease-in .05s forwards}
+        #splash.out .sp-logo{animation:spOut .6s cubic-bezier(.55,0,.9,.4) forwards}
+        @keyframes spDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+        @keyframes spA{from{transform:translate(-65vw,-65vh) rotate(-150deg)}to{transform:none}}
+        @keyframes spB{from{transform:translate(65vw,65vh) rotate(150deg)}to{transform:none}}
+        @keyframes spBg{to{opacity:0}}
+        @keyframes spOut{to{transform:scale(3.4);opacity:0}}
+    </style>
     <!-- Scripts -->
     <script src="chart.min.js"></script>
     <script src="Sortable.min.js"></script>
 </head>
 <body>
+    <!-- Splash screen: plays the logo intro, then exits once the app has loaded -->
+    <div id="splash" aria-hidden="true">
+        <div class="sp-logo">
+            <svg class="sp-a" viewBox="0 0 1024 1024"><defs><linearGradient id="sp-ga" x1="0.15" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#eaf6ff"/><stop offset="1" stop-color="#a9e2ff"/></linearGradient></defs><path pathLength="1" stroke="url(#sp-ga)" d="M 636 246 C 560 212 440 205 340 270 C 250 330 205 420 222 540 C 240 640 330 695 415 693 C 510 690 585 610 585 515 C 585 480 578 455 568 432"/></svg>
+            <svg class="sp-b" viewBox="0 0 1024 1024"><defs><linearGradient id="sp-gb" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#9cc4e0"/><stop offset="1" stop-color="#3d7cae"/></linearGradient></defs><path pathLength="1" stroke="url(#sp-gb)" d="M 392 772 C 470 808 580 812 670 760 C 770 702 815 600 803 510 C 790 410 710 330 620 328 C 510 326 440 410 440 500 C 440 540 447 565 456 585"/></svg>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var sp = document.getElementById('splash');
+        if (!sp) return;
+        // Cold start only: once per app session. A resume never reloads the page, so it never replays.
+        try {
+            if (sessionStorage.getItem('splashShown')) { sp.parentNode.removeChild(sp); return; }
+            sessionStorage.setItem('splashShown', '1');
+        } catch (e) {}
+        var introDone = false, ready = false, leaving = false;
+        function leave() {
+            if (leaving || !introDone || !ready) return;
+            leaving = true;
+            sp.classList.add('out');
+            setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 900);
+        }
+        // 1) the intro always plays in full; the logo then waits here until the app is ready
+        var lastSwirl = sp.querySelector('.sp-b');
+        lastSwirl.addEventListener('animationend', function (e) {
+            if (e.target === lastSwirl) { introDone = true; leave(); }
+        });
+        setTimeout(function () { introDone = true; leave(); }, 1200);
+        // 2) ready = page fully loaded (app init has run) + fonts ready + first frame painted
+        function markReady() { ready = true; leave(); }
+        function whenLoaded() {
+            var f = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+            f.then(function () { requestAnimationFrame(function () { requestAnimationFrame(markReady); }); });
+        }
+        if (document.readyState === 'complete') whenLoaded();
+        else window.addEventListener('load', whenLoaded);
+        // 3) safety: never get stuck on the splash
+        setTimeout(function () { introDone = true; ready = true; leave(); }, 9000);
+    })();
+    </script>
     <!-- Global Scanline Effect -->
     <div class="scanlines"></div>
 
