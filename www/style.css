@@ -3639,7 +3639,8 @@ body::before { animation: none !important; will-change: auto; }
 .quest-dropdown.open { animation: menuPop 0.16s ease-out both; }
 
 /* 7. Remove always-running decorative animations that fight scrolling */
-.rk-badge { animation: none !important; }
+.rk-badge { animation: badgeFloat 3s ease-in-out infinite !important; will-change: transform; }
+.hud-rank-block .rank-hexagon { z-index: 1; }
 .arcade-coming-soon-text { animation: none !important; }
 .reward-xp-display::before { animation: none !important; display: none; }
 .flame-icon.burning { animation: none; }

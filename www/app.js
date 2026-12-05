@@ -2290,6 +2290,7 @@ function updateStats() {
         };
         rankHex.style.cssText = `position:relative;display:flex;align-items:center;justify-content:center;width:100px;height:100px;background:transparent;border:none;`;
         rankHex.innerHTML = rankBadges[l] || rankBadges['E'];
+        if (window.RankFX) window.RankFX.set(l, c);
     }
 
     // Quests Screen Updates
