@@ -905,7 +905,7 @@ jobs:
               android:layout_width="match_parent" android:layout_height="match_parent"
               android:background="@drawable/widget_card_bg">
               <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                  android:gravity="center" android:text="ARISE" android:textSize="12sp"
+                  android:gravity="center" android:text="GROLO" android:textSize="12sp"
                   android:textStyle="bold" android:fontFamily="@font/rajdhani" android:letterSpacing="0.14" android:textColor="#38BDF8"/>
           </FrameLayout>
           WEOF
@@ -2554,11 +2554,11 @@ jobs:
               return ('    <receiver android:name="com.hunter.arisesolo.widget.%s" android:exported="true" android:label="%s">'
                       '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>'
                       '<meta-data android:name="android.appwidget.provider" android:resource="@xml/%s"/></receiver>\n') % (cls, label, res)
-          block = (recv("DailiesWidget", "Arise Dailies", "widget_dailies_info")
-                 + recv("QuestsWidget", "Arise Quests", "widget_quests_info")
-                 + recv("DualTasksWidget", "Arise Quests + Dailies", "widget_dual_info")
+          block = (recv("DailiesWidget", "Grolo Dailies", "widget_dailies_info")
+                 + recv("QuestsWidget", "Grolo Quests", "widget_quests_info")
+                 + recv("DualTasksWidget", "Grolo Quests + Dailies", "widget_dual_info")
                  + '    <service android:name="com.hunter.arisesolo.widget.DualRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
-                 + recv("StreakWidget", "Arise Streak", "widget_streak_info")
+                 + recv("StreakWidget", "Grolo Streak", "widget_streak_info")
                  + '    <service android:name="com.hunter.arisesolo.widget.TasksWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
                  + '    <service android:name="com.hunter.arisesolo.widget.TaskRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
                  + '    <activity android:name="com.hunter.arisesolo.widget.WidgetActionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity=""/>\n')
@@ -4440,5 +4440,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Arisesolo-APK
+          name: Grolo-APK
           path: android/app/build/outputs/apk/release/app-release.apk
