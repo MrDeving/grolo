@@ -7,22 +7,22 @@
     <link rel="stylesheet" href="style.css">
     <style id="splash-css">
         #splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:#020617;background-image:radial-gradient(circle at center,#0f172a 0%,#020617 100%)}
-        #splash .sp-logo{position:relative;width:min(86vw,440px);aspect-ratio:1/1}
-        #splash .sp-logo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-        #splash path{fill:none;stroke-width:58;stroke-linecap:round;stroke-dasharray:1 2;animation:spDraw .85s ease-out both}
-        #splash .sp-a{animation:spA .9s cubic-bezier(.2,.75,.25,1) both}
-        #splash .sp-b{animation:spB .9s cubic-bezier(.2,.75,.25,1) both}
+        #splash .sp-logo{position:relative;width:min(46vw,210px);aspect-ratio:1/1;will-change:transform,opacity}
+        #splash .sp-logo svg{position:absolute;inset:0;width:100%;height:100%;will-change:transform,opacity}
+        #splash path{fill:none;stroke-width:58;stroke-linecap:round}
+        #splash .sp-a{animation:spA .8s cubic-bezier(.2,.75,.25,1) both}
+        #splash .sp-b{animation:spB .8s cubic-bezier(.2,.75,.25,1) both}
         #splash.out{pointer-events:none;animation:spBg .5s ease-in .05s forwards}
         #splash.out .sp-logo{animation:spOut .6s cubic-bezier(.55,0,.9,.4) forwards}
-        @keyframes spDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-        @keyframes spA{from{transform:translate(-65vw,-65vh) rotate(-150deg)}to{transform:none}}
-        @keyframes spB{from{transform:translate(65vw,65vh) rotate(150deg)}to{transform:none}}
+        
+        @keyframes spA{0%{transform:translate3d(-60vw,-60vh,0) rotate(-140deg);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}
+        @keyframes spB{0%{transform:translate3d(60vw,60vh,0) rotate(140deg);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}
         @keyframes spBg{to{opacity:0}}
-        @keyframes spOut{to{transform:scale(3.4);opacity:0}}
+        @keyframes spOut{to{transform:scale(5);opacity:0}}
     </style>
     <!-- Scripts -->
-    <script src="chart.min.js"></script>
-    <script src="Sortable.min.js"></script>
+    
+    
 </head>
 <body>
     <!-- Splash screen: plays the logo intro, then exits once the app has loaded -->
@@ -968,6 +968,8 @@
         </div>
     </div>
 
+    <script src="chart.min.js"></script>
+    <script src="Sortable.min.js"></script>
     <script src="rank-particles.js"></script>
     <script src="app.js"></script>
 <script src="theme.js"></script>

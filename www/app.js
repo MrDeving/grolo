@@ -1023,9 +1023,9 @@ function _updateNextUpBanner() {
     try { _applyNextUpUrgency(); } catch (e) {}
 }
 // Banner countdown with unit labels:
-// 45sec | 12min 5sec | 1hr 12min 5sec | 5d 3hr | 2w 4d | 3mo 2w | 1yr 6mo
+// 45sec | 12min 5sec | 1hr 12min | 5d 3hr | 2w 4d | 3mo 2w | 1yr 6mo  (two units, seconds only under a minute)
 // (month = 30 days, year = 365 days)
-// Under a day left: no "in" label (45sec, 12min 5sec, 1hr 12min 5sec). A day or more: "in 5d 3hr".
+// Under a day left: no "in" label (45sec, 12min 5sec, 1hr 12min). A day or more: "in 5d 3hr".
 function bannerCountdownLabel(sec) {
     const t = formatBannerCountdown(sec);
     return Math.max(0, Math.round(sec)) >= 86400 ? 'in ' + t : t;
@@ -1037,7 +1037,7 @@ function formatBannerCountdown(s) {
     if (d >= 30) return Math.floor(d / 30) + 'mo ' + Math.floor((d % 30) / 7) + 'w';
     if (d >= 7) return Math.floor(d / 7) + 'w ' + (d % 7) + 'd';
     if (d >= 1) return d + 'd ' + Math.floor((s % 86400) / 3600) + 'hr';
-    if (s >= 3600) return Math.floor(s / 3600) + 'hr ' + Math.floor((s % 3600) / 60) + 'min ' + (s % 60) + 'sec';
+    if (s >= 3600) return Math.floor(s / 3600) + 'hr ' + Math.floor((s % 3600) / 60) + 'min';
     if (s >= 60) return Math.floor(s / 60) + 'min ' + (s % 60) + 'sec';
     return s + 'sec';
 }
