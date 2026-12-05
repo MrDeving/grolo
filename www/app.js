@@ -895,7 +895,7 @@ function refreshNextUpList() {
     const times = l.querySelectorAll('.nu-rtime');
     items.forEach((it, i) => {
         if (times[i]) {
-            times[i].textContent = 'in ' + formatCompactCountdown((it.t - Date.now()) / 1000);
+            times[i].textContent = 'in ' + formatBannerCountdown((it.t - Date.now()) / 1000);
             const lv = _nuLevel(it.q, it.t);
             const rw = times[i].parentNode;
             if (rw && rw.classList) {
@@ -1022,7 +1022,51 @@ function _updateNextUpBanner() {
     _updateNextUpBannerCore();
     try { _applyNextUpUrgency(); } catch (e) {}
 }
+// Banner countdown with unit labels:
+// 45sec | 12min 5sec | 1hr 12min 5sec | 5d 3hr | 2w 4d | 3mo 2w | 1yr 6mo
+// (month = 30 days, year = 365 days)
+function formatBannerCountdown(s) {
+    s = Math.max(0, Math.round(s));
+    const d = Math.floor(s / 86400);
+    if (d >= 365) return Math.floor(d / 365) + 'yr ' + Math.min(11, Math.floor((d % 365) / 30)) + 'mo';
+    if (d >= 30) return Math.floor(d / 30) + 'mo ' + Math.floor((d % 30) / 7) + 'w';
+    if (d >= 7) return Math.floor(d / 7) + 'w ' + (d % 7) + 'd';
+    if (d >= 1) return d + 'd ' + Math.floor((s % 86400) / 3600) + 'hr';
+    if (s >= 3600) return Math.floor(s / 3600) + 'hr ' + Math.floor((s % 3600) / 60) + 'min ' + (s % 60) + 'sec';
+    if (s >= 60) return Math.floor(s / 60) + 'min ' + (s % 60) + 'sec';
+    return s + 'sec';
+}
 function _updateNextUpBannerCore() {
+    const el = document.getElementById('next-up-banner');
+    if (!el) return;
+    if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
+    let best = null, bq = null;
+    const splitMode = getNextUpMode() === 'split';
+    const wantDaily = (typeof currentActiveTab === 'undefined' || currentActiveTab !== 'quests');
+    (systemState.quests || []).forEach(q => {
+        if (q.completed) return;
+        if (splitMode && wantDaily !== (q.type === 'daily' || !q.type)) return;
+        const t = _nextUpTime(q);
+        if (t !== null && (best === null || t < best)) { best = t; bq = q; }
+    });
+    if (!bq) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const nuLabel = el.querySelector('.next-up-label');
+    if (nuLabel) nuLabel.textContent = splitMode ? (wantDaily ? 'NEXT DAILY' : 'NEXT QUEST') : 'NEXT';
+    const txt = document.getElementById('next-up-text');
+    if (txt) {
+        txt.textContent = '';
+        const a = document.createElement('span');
+        a.className = 'nu-title';
+        a.textContent = bq.title;
+        const b = document.createElement('span');
+        b.className = 'nu-time';
+        b.textContent = 'in ' + formatBannerCountdown((best - Date.now()) / 1000);
+        txt.appendChild(a);
+        txt.appendChild(b);
+    }
+}
+function _updateNextUpBannerCoreV1() {
     const el = document.getElementById('next-up-banner');
     if (!el) return;
     if (!getNextUpEnabled()) { el.style.display = 'none'; return; }
