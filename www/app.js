@@ -4287,7 +4287,7 @@ function syncWidgetData() {
         });
         const _wb = Capacitor.Plugins.WidgetBridgePlugin;
         Capacitor.Plugins.Preferences.set({ key: 'widget_data', value: payload }).then(() => {
-            if (_wb) _wb.reloadTimelines({ ofKind: 'com.hunter.arisesolo.widget.EthCalendarWidget' }).catch(() => {});
+            if (_wb) _wb.reloadTimelines({ ofKind: 'com.couchlabs.grolo.widget.EthCalendarWidget' }).catch(() => {});
         }).catch(() => {});
     } catch(e) { /* browser or plugin missing, skip silently */ }
 }
@@ -4336,14 +4336,14 @@ function syncTaskWidgets() {
         _widgetPushTimer = setTimeout(async () => {
             try {
                 try { await P.setRegisteredWidgets({ widgets: [
-                    'com.hunter.arisesolo.widget.DailiesWidget',
-                    'com.hunter.arisesolo.widget.QuestsWidget',
-                    'com.hunter.arisesolo.widget.StreakWidget',
-                    'com.hunter.arisesolo.widget.DualTasksWidget'
+                    'com.couchlabs.grolo.widget.DailiesWidget',
+                    'com.couchlabs.grolo.widget.QuestsWidget',
+                    'com.couchlabs.grolo.widget.StreakWidget',
+                    'com.couchlabs.grolo.widget.DualTasksWidget'
                 ] }); } catch (e) {}
                 await P.setItem({ group: 'AriseWidgets', key: 'tasks', value: payload });
                 ['DailiesWidget', 'QuestsWidget', 'StreakWidget', 'DualTasksWidget'].forEach(k => {
-                    P.reloadTimelines({ ofKind: 'com.hunter.arisesolo.widget.' + k }).catch(() => {});
+                    P.reloadTimelines({ ofKind: 'com.couchlabs.grolo.widget.' + k }).catch(() => {});
                 });
             } catch (e) { /* plugin missing (browser) */ }
         }, 400);

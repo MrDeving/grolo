@@ -39,8 +39,8 @@ jobs:
 
       - name: Disable WebView overscroll + add fullscreen plugin
         run: |
-          cat > android/app/src/main/java/com/hunter/arisesolo/ImmersivePlugin.java << 'EOF'
-          package com.hunter.arisesolo;
+          cat > android/app/src/main/java/com/couchlabs/grolo/ImmersivePlugin.java << 'EOF'
+          package com.couchlabs.grolo;
 
           import android.app.Activity;
           import android.os.Build;
@@ -118,8 +118,8 @@ jobs:
           }
           EOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/MainActivity.java << 'EOF'
-          package com.hunter.arisesolo;
+          cat > android/app/src/main/java/com/couchlabs/grolo/MainActivity.java << 'EOF'
+          package com.couchlabs.grolo;
 
           import android.os.Bundle;
           import android.view.View;
@@ -294,10 +294,10 @@ jobs:
 
       - name: Create widget Java files
         run: |
-          mkdir -p android/app/src/main/java/com/hunter/arisesolo/widget
+          mkdir -p android/app/src/main/java/com/couchlabs/grolo/widget
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/CalendarWidget.java << 'JAVAEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/CalendarWidget.java << 'JAVAEOF'
+          package com.couchlabs.grolo.widget;
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
@@ -306,11 +306,11 @@ jobs:
           import android.content.SharedPreferences;
           import android.graphics.Color;
           import android.widget.RemoteViews;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
           public class CalendarWidget extends AppWidgetProvider {
-              public static final String ACTION_DAY_CLICK = "com.hunter.arisesolo.WIDGET_DAY_CLICK";
+              public static final String ACTION_DAY_CLICK = "com.couchlabs.grolo.WIDGET_DAY_CLICK";
               static final String[] ETH_MONTHS = {"","መስከረም","ጥቅምት","ህዳር","ታህሳስ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"};
               @Override
               public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -395,15 +395,15 @@ jobs:
           }
           JAVAEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/CalendarWidgetMedium.java << 'EOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/CalendarWidgetMedium.java << 'EOF'
+          package com.couchlabs.grolo.widget;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
           import android.content.Context;
           import android.content.Intent;
           public class CalendarWidgetMedium extends AppWidgetProvider {
               @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-                  for (int id : ids) CalendarWidget.updateWidgetWithLayout(ctx, mgr, id, com.hunter.arisesolo.R.layout.widget_medium);
+                  for (int id : ids) CalendarWidget.updateWidgetWithLayout(ctx, mgr, id, com.couchlabs.grolo.R.layout.widget_medium);
               }
               @Override public void onReceive(Context ctx, Intent intent) {
                   super.onReceive(ctx, intent);
@@ -412,15 +412,15 @@ jobs:
           }
           EOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/CalendarWidgetLarge.java << 'EOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/CalendarWidgetLarge.java << 'EOF'
+          package com.couchlabs.grolo.widget;
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
           import android.content.Context;
           import android.content.Intent;
           public class CalendarWidgetLarge extends AppWidgetProvider {
               @Override public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-                  for (int id : ids) CalendarWidget.updateWidgetWithLayout(ctx, mgr, id, com.hunter.arisesolo.R.layout.widget_large);
+                  for (int id : ids) CalendarWidget.updateWidgetWithLayout(ctx, mgr, id, com.couchlabs.grolo.R.layout.widget_large);
               }
               @Override public void onReceive(Context ctx, Intent intent) {
                   super.onReceive(ctx, intent);
@@ -435,7 +435,7 @@ jobs:
 
       - name: Create task widgets (Dailies, Quests, Streak)
         run: |
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/hunter/arisesolo/widget
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/couchlabs/grolo/widget
 
           cat > android/app/src/main/res/drawable/widget_card_bg.xml << 'WEOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -956,13 +956,13 @@ jobs:
               android:widgetCategory="home_screen"/>
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/WidgetData.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/WidgetData.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.content.Context;
           import android.content.SharedPreferences;
           import android.widget.RemoteViews;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
@@ -1097,8 +1097,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/TasksWidgetService.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/TasksWidgetService.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.content.Context;
           import android.content.Intent;
@@ -1108,7 +1108,7 @@ jobs:
           import android.text.style.StrikethroughSpan;
           import android.widget.RemoteViews;
           import android.widget.RemoteViewsService;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
@@ -1210,8 +1210,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/TasksWidgetBase.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/TasksWidgetBase.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
@@ -1223,7 +1223,7 @@ jobs:
           import android.os.Bundle;
           import android.view.View;
           import android.widget.RemoteViews;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
@@ -1383,8 +1383,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/DailiesWidget.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/DailiesWidget.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           public class DailiesWidget extends TasksWidgetBase {
               @Override String kind() { return "dailies"; }
@@ -1394,8 +1394,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/QuestsWidget.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/QuestsWidget.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           public class QuestsWidget extends TasksWidgetBase {
               @Override String kind() { return "quests"; }
@@ -1405,8 +1405,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/StreakWidget.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/StreakWidget.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.appwidget.AppWidgetManager;
           import android.app.AlarmManager;
@@ -1417,14 +1417,14 @@ jobs:
           import android.content.Intent;
           import android.os.Bundle;
           import android.widget.RemoteViews;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONObject;
 
           // Streak widget: switches between a compact and a full layout depending on its size.
           public class StreakWidget extends AppWidgetProvider {
               // 1.0 = full height the launcher gives; lower = shorter card. Tweak this one number.
               private static final float STREAK_HEIGHT_FACTOR = 0.80f;
-              private static final String ACTION_DAY_ROLLOVER = "com.hunter.arisesolo.widget.DAY_ROLLOVER";
+              private static final String ACTION_DAY_ROLLOVER = "com.couchlabs.grolo.widget.DAY_ROLLOVER";
 
               // Fires at the app's daily reset time so the widget flips to "not secured" without opening the app.
               @Override
@@ -2008,8 +2008,8 @@ jobs:
           print("widget v2 resources created")
           PYEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/TaskRowsService.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/TaskRowsService.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.content.Context;
           import android.content.Intent;
@@ -2020,7 +2020,7 @@ jobs:
           import android.view.View;
           import android.widget.RemoteViews;
           import android.widget.RemoteViewsService;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
@@ -2183,8 +2183,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/WidgetActionActivity.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/WidgetActionActivity.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.app.Activity;
           import android.content.Intent;
@@ -2377,8 +2377,8 @@ jobs:
           </LinearLayout>
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/DualTasksWidget.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/DualTasksWidget.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
@@ -2391,14 +2391,14 @@ jobs:
           import android.os.Bundle;
           import android.view.View;
           import android.widget.RemoteViews;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
           // ONE widget with a Dailies tab and a Quests tab. Same rows, taps and resizing as the two separate widgets.
           // Its own themes are stored under "dd" (Dailies tab) and "dq" (Quests tab).
           public class DualTasksWidget extends AppWidgetProvider {
-              static final String ACTION_TAB = "com.hunter.arisesolo.widget.DUAL_TAB";
+              static final String ACTION_TAB = "com.couchlabs.grolo.widget.DUAL_TAB";
               static void refresh(Context ctx, int id) { new DualTasksWidget().safeRender(ctx, AppWidgetManager.getInstance(ctx), id); }
 
               private static SharedPreferences prefs(Context ctx) {
@@ -2531,8 +2531,8 @@ jobs:
           }
           WEOF
 
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/DualRowsService.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/DualRowsService.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.content.Intent;
           import android.widget.RemoteViewsService;
@@ -2551,17 +2551,17 @@ jobs:
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p, encoding="utf-8").read()
           def recv(cls, label, res):
-              return ('    <receiver android:name="com.hunter.arisesolo.widget.%s" android:exported="true" android:label="%s">'
+              return ('    <receiver android:name="com.couchlabs.grolo.widget.%s" android:exported="true" android:label="%s">'
                       '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>'
                       '<meta-data android:name="android.appwidget.provider" android:resource="@xml/%s"/></receiver>\n') % (cls, label, res)
           block = (recv("DailiesWidget", "Grolo Dailies", "widget_dailies_info")
                  + recv("QuestsWidget", "Grolo Quests", "widget_quests_info")
                  + recv("DualTasksWidget", "Grolo Quests + Dailies", "widget_dual_info")
-                 + '    <service android:name="com.hunter.arisesolo.widget.DualRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
+                 + '    <service android:name="com.couchlabs.grolo.widget.DualRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
                  + recv("StreakWidget", "Grolo Streak", "widget_streak_info")
-                 + '    <service android:name="com.hunter.arisesolo.widget.TasksWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
-                 + '    <service android:name="com.hunter.arisesolo.widget.TaskRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
-                 + '    <activity android:name="com.hunter.arisesolo.widget.WidgetActionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity=""/>\n')
+                 + '    <service android:name="com.couchlabs.grolo.widget.TasksWidgetService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
+                 + '    <service android:name="com.couchlabs.grolo.widget.TaskRowsService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>\n'
+                 + '    <activity android:name="com.couchlabs.grolo.widget.WidgetActionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity=""/>\n')
           assert "</application>" in s
           s = s.replace("</application>", block + "</application>", 1)
           open(p, "w", encoding="utf-8").write(s)
@@ -2720,8 +2720,8 @@ jobs:
 
       - name: Create Calendar widget Java
         run: |
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/EthCalendarWidget.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/EthCalendarWidget.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
@@ -2742,7 +2742,7 @@ jobs:
           import android.view.View;
           import android.widget.RemoteViews;
           import android.widget.Toast;
-          import com.hunter.arisesolo.R;
+          import com.couchlabs.grolo.R;
           import java.util.Calendar;
           import org.json.JSONArray;
           import org.json.JSONObject;
@@ -2750,12 +2750,12 @@ jobs:
           // Calendar widget: same Ethiopian calendar as the app, week by week.
           // Height decides how many weeks show (min 1). Arrows page through weeks.
           public class EthCalendarWidget extends AppWidgetProvider {
-              static final String ACT_PREV  = "com.hunter.arisesolo.widget.ECAL_PREV";
-              static final String ACT_NEXT  = "com.hunter.arisesolo.widget.ECAL_NEXT";
-              static final String ACT_TODAY = "com.hunter.arisesolo.widget.ECAL_TODAY";
-              static final String ACT_MODE  = "com.hunter.arisesolo.widget.ECAL_MODE";
-              static final String ACT_CELL  = "com.hunter.arisesolo.widget.ECAL_CELL";
-              static final String ACT_NOOP  = "com.hunter.arisesolo.widget.ECAL_NOOP";
+              static final String ACT_PREV  = "com.couchlabs.grolo.widget.ECAL_PREV";
+              static final String ACT_NEXT  = "com.couchlabs.grolo.widget.ECAL_NEXT";
+              static final String ACT_TODAY = "com.couchlabs.grolo.widget.ECAL_TODAY";
+              static final String ACT_MODE  = "com.couchlabs.grolo.widget.ECAL_MODE";
+              static final String ACT_CELL  = "com.couchlabs.grolo.widget.ECAL_CELL";
+              static final String ACT_NOOP  = "com.couchlabs.grolo.widget.ECAL_NOOP";
               static final String PREFS = "EthCalWidget";
               static final int MAX_ROWS = 6;
               static final String[] GC_SHORT = {"","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
@@ -3151,8 +3151,8 @@ jobs:
 
       - name: Create Calendar day dialog Java
         run: |
-          cat > android/app/src/main/java/com/hunter/arisesolo/widget/EthDayActivity.java << 'WEOF'
-          package com.hunter.arisesolo.widget;
+          cat > android/app/src/main/java/com/couchlabs/grolo/widget/EthDayActivity.java << 'WEOF'
+          package com.couchlabs.grolo.widget;
 
           import android.app.Activity;
           import android.app.AlertDialog;
@@ -3179,13 +3179,13 @@ jobs:
           python3 << 'PYEOF'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p, encoding="utf-8").read()
-          block = ('    <receiver android:name="com.hunter.arisesolo.widget.EthCalendarWidget" android:exported="true" android:label="Calendar">'
+          block = ('    <receiver android:name="com.couchlabs.grolo.widget.EthCalendarWidget" android:exported="true" android:label="Calendar">'
                    '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>'
                    '<action android:name="android.intent.action.DATE_CHANGED"/>'
                    '<action android:name="android.intent.action.TIME_SET"/>'
                    '<action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter>'
                    '<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ecal_info"/></receiver>\n'
-                   '    <activity android:name="com.hunter.arisesolo.widget.EthDayActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity=""/>\n')
+                   '    <activity android:name="com.couchlabs.grolo.widget.EthDayActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity=""/>\n')
           assert "</application>" in s
           s = s.replace("</application>", block + "</application>", 1)
           open(p, "w", encoding="utf-8").write(s)
@@ -3194,10 +3194,10 @@ jobs:
 
       - name: Create native alarm system
         run: |
-          D=android/app/src/main/java/com/hunter/arisesolo
+          D=android/app/src/main/java/com/couchlabs/grolo
 
           cat > $D/AlarmScheduler.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.app.AlarmManager;
           import android.app.PendingIntent;
@@ -3271,7 +3271,7 @@ jobs:
           JEOF
 
           cat > $D/AlarmPlugin.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.app.NotificationManager;
           import android.content.Context;
@@ -3366,7 +3366,7 @@ jobs:
           JEOF
 
           cat > $D/AlarmReceiver.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -3388,7 +3388,7 @@ jobs:
           JEOF
 
           cat > $D/BootReceiver.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -3404,7 +3404,7 @@ jobs:
           JEOF
 
           cat > $D/AlarmService.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.app.Notification;
           import android.app.NotificationChannel;
@@ -3434,12 +3434,12 @@ jobs:
 
           // Plays the alarm sound on the ALARM volume stream, vibrates, and shows the full-screen alarm.
           public class AlarmService extends Service {
-              static final String ACTION_RING = "com.hunter.arisesolo.ALARM_RING";
-              static final String ACTION_STOP = "com.hunter.arisesolo.ALARM_STOP";
-              static final String ACTION_SNOOZE = "com.hunter.arisesolo.ALARM_SNOOZE";
-              static final String ACTION_COMPLETE = "com.hunter.arisesolo.ALARM_COMPLETE";
-              static final String ACTION_SILENCE = "com.hunter.arisesolo.ALARM_SILENCE";
-              static final String BROADCAST_STOPPED = "com.hunter.arisesolo.ALARM_STOPPED";
+              static final String ACTION_RING = "com.couchlabs.grolo.ALARM_RING";
+              static final String ACTION_STOP = "com.couchlabs.grolo.ALARM_STOP";
+              static final String ACTION_SNOOZE = "com.couchlabs.grolo.ALARM_SNOOZE";
+              static final String ACTION_COMPLETE = "com.couchlabs.grolo.ALARM_COMPLETE";
+              static final String ACTION_SILENCE = "com.couchlabs.grolo.ALARM_SILENCE";
+              static final String BROADCAST_STOPPED = "com.couchlabs.grolo.ALARM_STOPPED";
               static final String CHANNEL = "arise_alarm";
               static final int NOTIF_ID = 7421;
               static final long RING_MS = 2 * 60 * 1000L;
@@ -3835,7 +3835,7 @@ jobs:
           JEOF
 
           cat > $D/AlarmActivity.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.app.Activity;
           import android.content.BroadcastReceiver;
@@ -3997,10 +3997,10 @@ jobs:
 
       - name: Alarm screen v2 (themed glass)
         run: |
-          D=android/app/src/main/java/com/hunter/arisesolo
+          D=android/app/src/main/java/com/couchlabs/grolo
 
           cat > $D/AlarmActivity.java << 'JEOF'
-          package com.hunter.arisesolo;
+          package com.couchlabs.grolo;
 
           import android.animation.ObjectAnimator;
           import android.animation.PropertyValuesHolder;
@@ -4396,12 +4396,12 @@ jobs:
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p, encoding="utf-8").read()
           comps = (
-              '    <receiver android:name="com.hunter.arisesolo.AlarmReceiver" android:exported="false"/>\n'
-              '    <receiver android:name="com.hunter.arisesolo.BootReceiver" android:exported="true">'
+              '    <receiver android:name="com.couchlabs.grolo.AlarmReceiver" android:exported="false"/>\n'
+              '    <receiver android:name="com.couchlabs.grolo.BootReceiver" android:exported="true">'
               '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
               '<action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>\n'
-              '    <service android:name="com.hunter.arisesolo.AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n'
-              '    <activity android:name="com.hunter.arisesolo.AlarmActivity" android:exported="false" android:launchMode="singleTask"'
+              '    <service android:name="com.couchlabs.grolo.AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n'
+              '    <activity android:name="com.couchlabs.grolo.AlarmActivity" android:exported="false" android:launchMode="singleTask"'
               ' android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:taskAffinity=""'
               ' android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>\n'
           )
