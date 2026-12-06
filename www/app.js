@@ -335,6 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
        initSortable();     // 6. Initialize drag-and-drop reordering
     syncTaskWidgets();  // 7. Push current data to the home-screen widgets
     applyWidgetActions(); // 7b. Apply anything ticked on the widgets while the app was closed
+    try { updateNextUpBanner(); } catch (e) {} // show the Next Up banner right away (the splash waits for it)
     updateArcadeComingSoon();
     
     syncQuestNotificationsDebounced(); // rebuild reminder notifications on launch
@@ -996,6 +997,7 @@ function _nextUpEmptyState() {
     closeNextUpList();
 }
 function updateNextUpBanner() {
+    if (!window._nuFirst) { window._nuFirst = 1; setTimeout(function () { document.dispatchEvent(new Event('nextup-ready')); }, 0); }
     _updateNextUpBanner();
     try { _nextUpEmptyState(); } catch (e) {}
     try { refreshNextUpList(); } catch (e) {}

@@ -41,9 +41,9 @@
             if (sessionStorage.getItem('splashShown')) { sp.parentNode.removeChild(sp); return; }
             sessionStorage.setItem('splashShown', '1');
         } catch (e) {}
-        var minDone = false, ready = false, leaving = false;
+        var minDone = false, ready = false, bannerDone = false, leaving = false;
         function leave() {
-            if (leaving || !minDone || !ready) return;
+            if (leaving || !minDone || !ready || !bannerDone) return;
             leaving = true;
             sp.classList.add('out');
             setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 300);
@@ -53,6 +53,10 @@
         
         
         setTimeout(function () { minDone = true; leave(); }, 500);
+        // the Next Up banner is the last thing the app draws, so wait for it (app.js sends this event)
+        document.addEventListener('nextup-ready', function () {
+            requestAnimationFrame(function () { requestAnimationFrame(function () { bannerDone = true; leave(); }); });
+        });
         // 2) ready = page fully loaded (app init has run) + fonts ready + first frame painted
         function markReady() { ready = true; leave(); }
         function whenLoaded() {
@@ -63,7 +67,7 @@
         if (document.readyState === 'complete') whenLoaded();
         else window.addEventListener('load', whenLoaded);
         // 3) safety: never get stuck on the splash
-        setTimeout(function () { minDone = true; ready = true; leave(); }, 9000);
+        setTimeout(function () { minDone = true; ready = true; bannerDone = true; leave(); }, 9000);
     })();
     </script>
     <!-- Global Scanline Effect -->
