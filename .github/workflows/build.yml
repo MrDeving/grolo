@@ -118,19 +118,50 @@ jobs:
           }
           EOF
 
+          cat > android/app/src/main/java/com/couchlabs/grolo/AppSplashPlugin.java << 'EOF'
+          package com.couchlabs.grolo;
+
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          // The web app calls hide() once it has drawn its first screen; that lets the Android splash go.
+          @CapacitorPlugin(name = "AppSplash")
+          public class AppSplashPlugin extends Plugin {
+              @PluginMethod
+              public void hide(PluginCall call) {
+                  MainActivity.releaseSplash();
+                  call.resolve();
+              }
+          }
+          EOF
+
           cat > android/app/src/main/java/com/couchlabs/grolo/MainActivity.java << 'EOF'
           package com.couchlabs.grolo;
 
           import android.os.Bundle;
           import android.view.View;
+          import android.os.Handler;
+          import android.os.Looper;
+          import androidx.core.splashscreen.SplashScreen;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+              // True until the web app says it has drawn its first screen; keeps the system splash on screen meanwhile.
+              private static volatile boolean holdSplash = true;
+              static void releaseSplash() { holdSplash = false; }
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
+                  // Keep the system splash (app icon on navy) up until the web app is ready, but never longer than 6 seconds.
+                  SplashScreen splash = SplashScreen.installSplashScreen(this);
+                  new Handler(Looper.getMainLooper()).postDelayed(() -> holdSplash = false, 6000);
                   registerPlugin(ImmersivePlugin.class);
                   registerPlugin(AlarmPlugin.class);
+                  registerPlugin(AppSplashPlugin.class);
                   super.onCreate(savedInstanceState);
+                  splash.setKeepOnScreenCondition(() -> holdSplash); // the content view exists now
                   // Edge-to-edge: transparent status + navigation bars, app draws behind them
                   androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
@@ -168,7 +199,7 @@ jobs:
           b = '<item name="android:background">@drawable/splash</item>'
           assert a in s and b in s, 'styles.xml layout changed, update this step'
           s = s.replace(a, a + '\n        <item name="android:windowBackground">#020617</item>\n        <item name="android:statusBarColor">@android:color/transparent</item>\n        <item name="android:navigationBarColor">@android:color/transparent</item>', 1)
-          s = s.replace(b, b + '\n        <item name="windowSplashScreenBackground">#020617</item>', 1)
+          s = s.replace(b, b + '\n        <item name="windowSplashScreenBackground">#020617</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>', 1)
           open(p, 'w', encoding='utf-8').write(s)
           print(s)
           PYEOF
