@@ -159,6 +159,20 @@ jobs:
           }
           EOF
 
+      - name: Paint native window navy from the first frame (status and navigation bar colors)
+        run: |
+          python3 - << 'PYEOF'
+          p = 'android/app/src/main/res/values/styles.xml'
+          s = open(p, encoding='utf-8').read()
+          a = '<item name="android:background">@null</item>'
+          b = '<item name="android:background">@drawable/splash</item>'
+          assert a in s and b in s, 'styles.xml layout changed, update this step'
+          s = s.replace(a, a + '\n        <item name="android:windowBackground">#020617</item>\n        <item name="android:statusBarColor">@android:color/transparent</item>\n        <item name="android:navigationBarColor">@android:color/transparent</item>', 1)
+          s = s.replace(b, b + '\n        <item name="windowSplashScreenBackground">#020617</item>', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print(s)
+          PYEOF
+
       - name: Generate App Icons and Splash Screens
         run: npx @capacitor/assets generate --android
 
