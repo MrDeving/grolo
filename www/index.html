@@ -10,9 +10,9 @@
         #splash .sp-logo{position:relative;width:min(46vw,210px);aspect-ratio:1/1}
         #splash .sp-logo svg{position:absolute;inset:0;width:100%;height:100%}
         #splash path{fill:none;stroke-width:58;stroke-linecap:round}
-        #splash .sp-bar{position:absolute;left:15%;width:70%;top:calc(100% + 24px);height:3px;border-radius:2px;background:rgba(56,189,248,.15);overflow:hidden}
-        #splash .sp-bar i{display:block;width:100%;height:100%;background:#38bdf8;transform-origin:0 50%;transform:scaleX(.1);transition:transform .3s ease-out}
-        #splash.out{pointer-events:none;opacity:0;transition:opacity .2s ease-out}
+
+
+        #splash.out{display:none}
         
         
         
@@ -25,9 +25,9 @@
     
 </head>
 <body>
-    <!-- Loading screen: logo + progress bar, exits once the app has loaded -->
+    <!-- Static splash: just the app icon, removed as soon as the app has loaded -->
     <div id="splash" aria-hidden="true">
-        <div class="sp-logo"><div class="sp-bar"><i></i></div>
+        <div class="sp-logo">
             <svg class="sp-a" viewBox="0 0 1024 1024"><defs><linearGradient id="sp-ga" x1="0.15" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#eaf6ff"/><stop offset="1" stop-color="#a9e2ff"/></linearGradient></defs><path pathLength="1" stroke="url(#sp-ga)" d="M 636 246 C 560 212 440 205 340 270 C 250 330 205 420 222 540 C 240 640 330 695 415 693 C 510 690 585 610 585 515 C 585 480 578 455 568 432"/></svg>
             <svg class="sp-b" viewBox="0 0 1024 1024"><defs><linearGradient id="sp-gb" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#9cc4e0"/><stop offset="1" stop-color="#3d7cae"/></linearGradient></defs><path pathLength="1" stroke="url(#sp-gb)" d="M 392 772 C 470 808 580 812 670 760 C 770 702 815 600 803 510 C 790 410 710 330 620 328 C 510 326 440 410 440 500 C 440 540 447 565 456 585"/></svg>
         </div>
@@ -48,19 +48,17 @@
             sp.classList.add('out');
             setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 300);
         }
-        // 1) the bar follows real loading steps; the screen stays at least 0.7s so it never just flashes
-        var bar = sp.querySelector('.sp-bar i');
-        function setP(p) { if (bar) bar.style.transform = 'scaleX(' + p + ')'; }
-        document.addEventListener('DOMContentLoaded', function () {
-            setP(0.45);
-        });
-        setTimeout(function () { minDone = true; leave(); }, 700);
+        // 1) the icon stays at least 0.5s so it never just flashes, then leaves once the app is ready
+        
+        
+        
+        setTimeout(function () { minDone = true; leave(); }, 500);
         // 2) ready = page fully loaded (app init has run) + fonts ready + first frame painted
-        function markReady() { setP(1); setTimeout(function () { ready = true; leave(); }, 320); }
+        function markReady() { ready = true; leave(); }
         function whenLoaded() {
-            setP(0.75);
+
             var f = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-            f.then(function () { setP(0.9); requestAnimationFrame(function () { requestAnimationFrame(markReady); }); });
+            f.then(function () { requestAnimationFrame(function () { requestAnimationFrame(markReady); }); });
         }
         if (document.readyState === 'complete') whenLoaded();
         else window.addEventListener('load', whenLoaded);
