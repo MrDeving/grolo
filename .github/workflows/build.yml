@@ -3710,6 +3710,7 @@ jobs:
 
               // Volume-down while ringing: stop the sound and vibration, keep the alarm on screen
               private void silence() {
+                  try { android.widget.Toast.makeText(this, active ? "Alarm silenced" : "Silence: alarm not active", android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
                   if (!active) { stopSelf(); return; }
                   releaseMedia();
               }
@@ -4101,6 +4102,18 @@ jobs:
               }
 
               // Volume-down on the alarm screen = silence (and don't change the system volume)
+              @Override
+              public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+                  if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+                      if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                          android.widget.Toast.makeText(this, "Volume key caught", android.widget.Toast.LENGTH_SHORT).show();
+                          startService(new Intent(this, AlarmService.class).setAction(AlarmService.ACTION_SILENCE));
+                      }
+                      return true;
+                  }
+                  return super.dispatchKeyEvent(event);
+              }
+
               @Override
               public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
                   if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
