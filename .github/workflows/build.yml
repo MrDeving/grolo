@@ -4339,6 +4339,9 @@ jobs:
                   date.setTextSize(13);
                   date.setTypeface(head);
                   date.setLetterSpacing(0.2f);
+                  date.setGravity(Gravity.CENTER_HORIZONTAL);
+                  date.setIncludeFontPadding(false);
+                  date.setPadding(dp(3), dp(4), 0, 0); // left pad cancels the trailing letter-spacing gap so the text sits dead centre
                   timeCol.addView(date);
                   ringBox.addView(timeCol, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
