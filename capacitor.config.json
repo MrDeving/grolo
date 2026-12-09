@@ -4,6 +4,7 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "backgroundColor": "#020617",
+  "backgroundColor": "#020617",
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css",

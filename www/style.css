@@ -3647,6 +3647,16 @@ body::before { animation: none !important; will-change: auto; }
 .ring-2 { animation: none; }
 .avatar-ring { animation-duration: 30s; }
 
+/* Task-tab profile card: both rings orbit the pic (like the Profile page) with a little breathing room */
+.hud-ring { will-change: transform; }
+.hud-ring.ring-2 { animation: rotate 15s linear infinite reverse; }
+#home-avatar { width: 52px; height: 52px; }
+
+/* Task-tab profile card: both rings orbit the pic (like the Profile page) with a little breathing room */
+.hud-ring { will-change: transform; }
+.hud-ring.ring-2 { animation: rotate 15s linear infinite reverse; }
+#home-avatar { width: 52px; height: 52px; }
+
 /* 8. Let the browser skip layout/paint work inside list items */
 .quest-swipe-wrapper { contain: layout paint; }
 
