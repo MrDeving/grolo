@@ -4006,6 +4006,9 @@ function saveQuest() {
 function requestDeleteQuest() {
     // Shows the "Are you sure?" popup over top of the edit popup
     document.getElementById('confirm-delete-modal').style.display = 'flex';
+    _sfx('warn');
+    popupSound.currentTime = 0;
+    popupSound.play().catch(() => {});
 }
 
 function cancelDeleteQuest() {
@@ -4024,6 +4027,9 @@ function confirmDeleteQuest() {
     syncQuestNotificationsDebounced();
     
     // Actually delete it
+    _sfx('delete');
+    levelUpSound.currentTime = 0;
+    levelUpSound.play().catch(() => {});
     systemState.quests = systemState.quests.filter(q => q.id !== editingQuestId);
     
     saveGameState();
