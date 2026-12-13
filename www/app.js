@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const handlePhoneBackButton = () => {
         const modals = [
             { id: 'achievements-sheet-overlay', close: () => { const s=document.getElementById('achievements-sheet'); if(s) s.style.transform='translateY(100%)'; setTimeout(()=>{ const o=document.getElementById('achievements-sheet-overlay'); if(o) o.style.display='none'; },350); } },
-            { id: 'add-quest-modal',           close: () => closeQuestModal() },
+            { id: 'add-quest-modal',           close: () => requestCloseQuestModal() },
             { id: 'filter-modal',              close: () => closeFilterModal() },
             { id: 'confirm-delete-modal',      close: () => cancelDeleteQuest() },
             { id: 'registration-warning-modal',close: () => closeWarningModal() },
@@ -3904,6 +3904,65 @@ function openEditQuestModal(id) {
     }
     
     document.getElementById('add-quest-modal').style.display = 'flex';
+}
+
+// ---- Unsaved-changes guard for the quest editor ----
+let _questSnap = null;
+function _questFormSnapshot() {
+    try {
+        const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+        return JSON.stringify({
+            t: g('new-quest-title'),
+            n: g('new-quest-notes'),
+            d: currentDifficulty,
+            due: g('quest-due-date'),
+            rem: tempReminders,
+            rm: tempReminderMode,
+            cl: tempChecklist,
+            st: g('schedule-type'),
+            si: g('schedule-interval'),
+            ss: g('schedule-start-date'),
+            days: selectedScheduleDays
+        });
+    } catch (e) { return null; }
+}
+// Take a snapshot every time the editor is opened (new or existing quest)
+const _origOpenAddQuestModal = openAddQuestModal;
+openAddQuestModal = function (...args) {
+    const r = _origOpenAddQuestModal.apply(this, args);
+    _questSnap = _questFormSnapshot();
+    return r;
+};
+const _origOpenEditQuestModal = openEditQuestModal;
+openEditQuestModal = function (...args) {
+    const r = _origOpenEditQuestModal.apply(this, args);
+    _questSnap = _questFormSnapshot();
+    return r;
+};
+// Used by the back arrow and the phone back button (NOT by Save / Delete)
+function requestCloseQuestModal() {
+    const dlg = document.getElementById('sys-dialog-overlay');
+    if (dlg && window.getComputedStyle(dlg).display !== 'none') {
+        // A dialog is already open: back button just dismisses it (keep editing)
+        dlg.style.display = 'none';
+        return;
+    }
+    const dirty = _questSnap !== null && _questFormSnapshot() !== _questSnap;
+    if (!dirty) { closeQuestModal(); return; }
+    _openSysDialog({
+        title: 'UNSAVED CHANGES',
+        msg: 'You have unsaved changes.\nSave them or discard?',
+        icon: 'alert',
+        color: 'blue',
+        buttons: [
+            { label: 'Discard', cls: 'sys-dialog-btn-cancel', resolve: false },
+            { label: 'Save', cls: 'sys-dialog-btn-confirm-blue', resolve: true }
+        ],
+        resolve: (save) => {
+            if (save) saveQuest();
+            else closeQuestModal();
+        }
+    });
 }
 
 function closeQuestModal() {
