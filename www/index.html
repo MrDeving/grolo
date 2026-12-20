@@ -480,6 +480,15 @@
                     </button>
                     <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
                 </div>
+                <!-- Online Sync -->
+                <div class="data-management-card" style="flex-direction:column;gap:8px;">
+                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">ONLINE SYNC</div>
+                    <input type="text" id="sync-username-input" class="clean-input small" style="text-align:center;" placeholder="Choose a username..." maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="syncSaveUsername()">
+                    <div style="display:flex;gap:10px;">
+                        <button class="sci-fi-btn" style="flex:1;" onclick="cloudUpload()">UPLOAD</button>
+                        <button class="sci-fi-btn outline" style="flex:1;" onclick="cloudLoad()">LOAD</button>
+                    </div>
+                </div>
             </div>
         </div>
 

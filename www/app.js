@@ -4613,6 +4613,164 @@ function importData(event) {
     event.target.value = ''; 
 }
 
+// ==========================================
+// --- ONLINE SYNC (username -> Firebase Realtime Database, REST) ---
+// ==========================================
+// Paste your database URL here (no trailing slash), e.g. https://grolo-12345-default-rtdb.firebaseio.com
+const SYNC_DB_URL = 'https://grolo-224ed-default-rtdb.europe-west1.firebasedatabase.app';
+
+function syncGetUsername() {
+    const el = document.getElementById('sync-username-input');
+    const raw = (el && el.value) || localStorage.getItem('syncUsername') || '';
+    return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+}
+
+function syncSaveUsername() {
+    const name = syncGetUsername();
+    const el = document.getElementById('sync-username-input');
+    if (el) el.value = name;
+    if (name) localStorage.setItem('syncUsername', name);
+    return name;
+}
+
+function syncCheckReady() {
+    if (SYNC_DB_URL.indexOf('YOUR-PROJECT') !== -1) {
+        sysAlert("Online sync is not set up yet. Add your database URL to SYNC_DB_URL in app.js.", { title: 'SYNC NOT READY', icon: 'error', color: 'red' });
+        return null;
+    }
+    const name = syncSaveUsername();
+    if (name.length < 3) {
+        sysAlert("Enter a username first (at least 3 letters or numbers; a-z, 0-9, _ and - only).", { title: 'USERNAME NEEDED', icon: 'error', color: 'red' });
+        return null;
+    }
+    return name;
+}
+
+let _syncToastTimer = null;
+function syncToast(msg, keep) {
+    let el = document.getElementById('sync-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'sync-toast';
+        el.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--bottom-nav-height,65px) + env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);max-width:80%;padding:8px 16px;border-radius:20px;background:rgba(30,41,59,0.95);color:#e2e8f0;font-size:12px;letter-spacing:0.5px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.5);z-index:100000;pointer-events:none;opacity:0;transition:opacity 0.2s;';
+        document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    void el.offsetWidth;
+    el.style.opacity = '1';
+    clearTimeout(_syncToastTimer);
+    if (!keep) _syncToastTimer = setTimeout(syncToastHide, 2000);
+}
+function syncToastHide() {
+    clearTimeout(_syncToastTimer);
+    const el = document.getElementById('sync-toast');
+    if (el) el.style.opacity = '0';
+}
+
+async function syncRequest(name, method, body) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+        const opts = { method: method, signal: ctrl.signal };
+        if (body !== undefined) {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = body;
+        }
+        const res = await fetch(SYNC_DB_URL + '/backups/' + encodeURIComponent(name) + '.json', opts);
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function cloudUpload() {
+    const name = syncCheckReady();
+    if (!name) return;
+    const masterSave = {
+        _v: 1,
+        system: systemState,
+        hunterName: localStorage.getItem('hunterName') || '',
+        hunterAvatar: localStorage.getItem('hunterAvatar') || '',
+        dateJoined: localStorage.getItem('dateJoined') || '',
+        lastLoginDate: localStorage.getItem('lastLoginDate') || ''
+    };
+    try {
+        syncToast('Checking...', true);
+        const existing = await syncRequest(name, 'GET');
+        const lastSync = Number(localStorage.getItem('syncLastSync')) || 0;
+        if (existing && existing.updated && existing.updated > lastSync) {
+            syncToastHide();
+            const go = await sysConfirm("The online backup (" + new Date(existing.updated).toLocaleString() + ") is newer than what this device last synced. Overwrite it with this device's data?", { title: 'OVERWRITE ONLINE DATA', icon: 'alert', color: 'red' });
+            if (!go) return;
+        }
+        syncToast('Uploading...', true);
+        const stamp = Date.now();
+        await syncRequest(name, 'PUT', JSON.stringify({ updated: stamp, data: masterSave }));
+        try { localStorage.setItem('syncLastSync', String(stamp)); } catch (e) {}
+        _sfx('success');
+        syncToast('Uploaded \u2713');
+    } catch (err) {
+        syncToastHide(); sysAlert("Could not upload. Check your internet connection. " + String((err && err.message) || err), { title: 'UPLOAD FAILED', icon: 'error', color: 'red' });
+    }
+}
+
+async function cloudLoad() {
+    const name = syncCheckReady();
+    if (!name) return;
+    let remote;
+    try {
+        syncToast('Loading...', true);
+        remote = await syncRequest(name, 'GET');
+    } catch (err) {
+        syncToastHide(); sysAlert("Could not load. Check your internet connection. " + String((err && err.message) || err), { title: 'LOAD FAILED', icon: 'error', color: 'red' });
+        return;
+    }
+    if (!remote || !remote.data || !remote.data.system || !remote.data.system.quests) {
+        syncToastHide(); sysAlert("No uploaded data found for \"" + name + "\".", { title: 'NOTHING FOUND', icon: 'error', color: 'red' });
+        return;
+    }
+    const when = remote.updated ? new Date(remote.updated).toLocaleString() : 'unknown time';
+    syncToastHide();
+    const ok = await sysConfirm("Load the data uploaded on " + when + "? This will overwrite your current progress on this device.", { title: 'LOAD ONLINE DATA', icon: 'reload', color: 'blue' });
+    if (!ok) return;
+    try {
+        const loadedData = remote.data;
+        try { localStorage.setItem('quickLoadBackup', JSON.stringify(loadedData)); } catch (e) {}
+        systemState = sanitizeSystemState(loadedData.system);
+        if (loadedData.hunterName) localStorage.setItem('hunterName', loadedData.hunterName);
+        if (loadedData.hunterAvatar) localStorage.setItem('hunterAvatar', loadedData.hunterAvatar);
+        if (loadedData.dateJoined) localStorage.setItem('dateJoined', loadedData.dateJoined);
+        localStorage.setItem('lastLoginDate', getGameDate().toDateString());
+        if (!systemState.lastCompletedDate) {
+            systemState.lastCompletedDate = getGameDate().toDateString();
+        }
+        window._justImported = true;
+        setTimeout(() => { window._justImported = false; }, 3000);
+        saveGameState();
+        renderQuests();
+        updateStats();
+        applySavedDataToUI();
+        renderEthCalendar();
+        renderEventList();
+        toggleProfileMode('dashboard');
+        _sfx('success');
+        try { localStorage.setItem('syncLastSync', String(remote.updated || Date.now())); } catch (e) {}
+        syncToast('Loaded \u2713');
+    } catch (err) {
+        sysAlert("The online data was corrupted. Could not load.", { title: 'SYSTEM ERROR', icon: 'error', color: 'red' });
+    }
+}
+
+(function syncInitUsername() {
+    const fill = function() {
+        const el = document.getElementById('sync-username-input');
+        if (el) el.value = localStorage.getItem('syncUsername') || '';
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill);
+    else fill();
+})();
+
 // 9. Manual Reload / Sync function (QUICK LOAD)
 function reloadSaveFile() {
     const backupData = localStorage.getItem('quickLoadBackup');
