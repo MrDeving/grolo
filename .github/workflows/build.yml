@@ -229,7 +229,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "Setting Android version to $VERSION and build number to ${{ github.run_number }}"
           sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" android/app/build.gradle
-          sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionCode .*/versionCode $(date +%s)/" android/app/build.gradle
 
       - name: Copy Custom Notification Sounds
         run: |

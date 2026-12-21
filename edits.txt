@@ -1,6 +1,0 @@
-=== FILE: .github/workflows/build.yml
-<<<<<<< SEARCH
-          sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/" android/app/build.gradle
-=======
-          sed -i "s/versionCode .*/versionCode $(date +%s)/" android/app/build.gradle
->>>>>>> REPLACE
