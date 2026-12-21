@@ -4684,34 +4684,154 @@ async function syncRequest(name, method, body) {
     }
 }
 
+function syncFmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+}
+
+// Progress panel shown while uploading
+function syncPanel() {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.75);z-index:100001;';
+    el.innerHTML =
+        '<div style="width:80%;max-width:320px;padding:20px;border-radius:14px;background:#0f172a;border:1px solid var(--accent,#38bdf8);color:#e2e8f0;text-align:center;">' +
+            '<div data-k="title" style="font-size:13px;letter-spacing:2px;margin-bottom:14px;"></div>' +
+            '<div style="height:8px;border-radius:4px;background:#1e293b;overflow:hidden;"><div data-k="bar" style="height:100%;width:0;background:var(--accent,#38bdf8);transition:width 0.15s;"></div></div>' +
+            '<div data-k="pct" style="font-size:22px;margin-top:10px;">0%</div>' +
+            '<div data-k="info" style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.7;white-space:pre-line;"></div>' +
+            '<button data-k="ok" class="sci-fi-btn" style="display:none;width:100%;margin-top:14px;">OK</button>' +
+        '</div>';
+    document.body.appendChild(el);
+    const q = function(k) { return el.querySelector('[data-k="' + k + '"]'); };
+    q('ok').onclick = function() { el.remove(); };
+    return {
+        set: function(title, frac, info) {
+            const p = Math.floor(frac * 100);
+            q('title').textContent = title;
+            q('bar').style.width = p + '%';
+            q('pct').textContent = p + '%';
+            q('info').textContent = info || '';
+        },
+        done: function() { q('ok').style.display = 'block'; },
+        close: function() { el.remove(); }
+    };
+}
+
+// XHR instead of fetch: only XHR reports how many bytes have been sent
+function syncPut(name, body, onProgress) {
+    return new Promise(function(resolve, reject) {
+        const xhr = new XMLHttpRequest();
+        let timer = null;
+        // give up only if nothing moves for 45s (slow uploads are allowed to finish)
+        const arm = function() { clearTimeout(timer); timer = setTimeout(function() { xhr.abort(); }, 45000); };
+        const fail = function(msg) { clearTimeout(timer); reject(new Error(msg)); };
+        // print=silent: the server does not send the whole backup back to us
+        xhr.open('PUT', SYNC_DB_URL + '/backups/' + encodeURIComponent(name) + '.json?print=silent');
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.upload.onprogress = function(e) { arm(); if (e.lengthComputable) onProgress(e.loaded, e.total); };
+        xhr.onload = function() {
+            clearTimeout(timer);
+            if (xhr.status >= 200 && xhr.status < 300) resolve();
+            else reject(new Error('Server error ' + xhr.status));
+        };
+        xhr.onerror = function() { fail('Network error'); };
+        xhr.onabort = function() { fail('Connection stalled'); };
+        arm();
+        xhr.send(body);
+    });
+}
+
+// Only fetch the timestamp, not the whole backup
+async function syncGetStamp(name) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+        const res = await fetch(SYNC_DB_URL + '/backups/' + encodeURIComponent(name) + '/updated.json', { signal: ctrl.signal });
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// Shrink a big profile photo to max 512px (GIFs are left alone so they stay animated)
+function syncShrinkAvatar(src) {
+    return new Promise(function(resolve) {
+        if (src.length < 150000 || src.indexOf('data:image/') !== 0 || src.indexOf('data:image/gif') === 0) return resolve(src);
+        const img = new Image();
+        img.onload = function() {
+            const scale = Math.min(1, 512 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            const out = c.toDataURL('image/webp', 0.85);
+            resolve(out.length < src.length ? out : src);
+        };
+        img.onerror = function() { resolve(src); };
+        img.src = src;
+    });
+}
+
+let _syncUploading = false;
 async function cloudUpload() {
+    if (_syncUploading) return;
     const name = syncCheckReady();
     if (!name) return;
-    const masterSave = {
-        _v: 1,
-        system: systemState,
-        hunterName: localStorage.getItem('hunterName') || '',
-        hunterAvatar: localStorage.getItem('hunterAvatar') || '',
-        dateJoined: localStorage.getItem('dateJoined') || '',
-        lastLoginDate: localStorage.getItem('lastLoginDate') || ''
-    };
+    _syncUploading = true;
+    let panel = null;
     try {
-        syncToast('Checking...', true);
-        const existing = await syncRequest(name, 'GET');
-        const lastSync = Number(localStorage.getItem('syncLastSync')) || 0;
-        if (existing && existing.updated && existing.updated > lastSync) {
-            syncToastHide();
-            const go = await sysConfirm("The online backup (" + new Date(existing.updated).toLocaleString() + ") is newer than what this device last synced. Overwrite it with this device's data?", { title: 'OVERWRITE ONLINE DATA', icon: 'alert', color: 'red' });
-            if (!go) return;
+        panel = syncPanel();
+        panel.set('PREPARING...', 0);
+        const oldAvatar = localStorage.getItem('hunterAvatar') || '';
+        const avatar = await syncShrinkAvatar(oldAvatar);
+        if (avatar !== oldAvatar) {
+            try { localStorage.setItem('hunterAvatar', avatar); } catch (e) {}
         }
-        syncToast('Uploading...', true);
+
+        panel.set('CHECKING...', 0);
+        const remoteStamp = await syncGetStamp(name);
+        const lastSync = Number(localStorage.getItem('syncLastSync')) || 0;
+        if (remoteStamp && remoteStamp > lastSync) {
+            panel.close();
+            const go = await sysConfirm("The online backup (" + new Date(remoteStamp).toLocaleString() + ") is newer than what this device last synced. Overwrite it with this device's data?", { title: 'OVERWRITE ONLINE DATA', icon: 'alert', color: 'red' });
+            if (!go) return;
+            panel = syncPanel();
+        }
+
         const stamp = Date.now();
-        await syncRequest(name, 'PUT', JSON.stringify({ updated: stamp, data: masterSave }));
+        const body = JSON.stringify({ updated: stamp, data: {
+            _v: 1,
+            system: systemState,
+            hunterName: localStorage.getItem('hunterName') || '',
+            hunterAvatar: avatar,
+            dateJoined: localStorage.getItem('dateJoined') || '',
+            lastLoginDate: localStorage.getItem('lastLoginDate') || ''
+        } });
+        const size = new Blob([body]).size;
+        const start = performance.now();
+        panel.set('UPLOADING...', 0, '0 B of ' + syncFmtBytes(size));
+
+        await syncPut(name, body, function(sent, total) {
+            const secs = (performance.now() - start) / 1000;
+            const speed = secs > 0 ? sent / secs : 0;
+            let info = syncFmtBytes(sent) + ' of ' + syncFmtBytes(total);
+            if (speed > 0) info += '\n' + syncFmtBytes(Math.round(speed)) + '/s';
+            if (sent < total && speed > 0) info += ' \u2022 about ' + Math.ceil((total - sent) / speed) + 's left';
+            panel.set(sent < total ? 'UPLOADING...' : 'CONFIRMING...', sent / total, info);
+        });
+
         try { localStorage.setItem('syncLastSync', String(stamp)); } catch (e) {}
+        const took = ((performance.now() - start) / 1000).toFixed(1);
+        panel.set('UPLOAD DONE \u2713', 1, syncFmtBytes(size) + ' uploaded in ' + took + 's');
+        panel.done();
         _sfx('success');
-        syncToast('Uploaded \u2713');
     } catch (err) {
-        syncToastHide(); sysAlert("Could not upload. Check your internet connection. " + String((err && err.message) || err), { title: 'UPLOAD FAILED', icon: 'error', color: 'red' });
+        if (panel) panel.close();
+        sysAlert("Could not upload. Check your internet connection. " + String((err && err.message) || err), { title: 'UPLOAD FAILED', icon: 'error', color: 'red' });
+    } finally {
+        _syncUploading = false;
     }
 }
 
