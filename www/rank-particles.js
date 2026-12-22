@@ -48,7 +48,8 @@
         if (l === 'A') {
             if (rnd() < .8) add({ x: M + (rnd() - .5) * 50, y: M + 20 + rnd() * 16, vy: -.8 - rnd() * .9, w: rnd() * 6, max: 55 + rnd() * 30, s: 1.4 + rnd() * 2.2, ty: 'em', col: rnd() < .5 ? '204,68,255' : '238,136,255' });
             if (rnd() < .03) burst(8, 36, '255,200,255', 28);
-            if (k.p.filter(p => p.ty === 'shard').length < 4) add({ ty: 'shard', a: k.p.length * 1.57, r: 50, w: (k.p.length % 2 ? 1 : -1) * .04, max: 1e9, s: 2.6, col: '238,136,255' });
+            // Always exactly 3 balls, evenly spaced and moving together so they never overlap
+            if (!k.p.some(p => p.ty === 'shard')) for (let i = 0; i < 3; i++) add({ ty: 'shard', a: i * Math.PI * 2 / 3, r: 50, w: .04, max: 1e9, s: 2.6, col: '238,136,255' });
             if (t % 100 === 0) add({ ty: 'wave', max: 60, col: k.c });
         }
         if (l === 'S') {

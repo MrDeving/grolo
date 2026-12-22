@@ -58,6 +58,28 @@
         }
     }
 
+    const popupOff = () => localStorage.getItem('updNoPopup') === '1';
+    function showPopupSetting() {
+        const b = document.getElementById('upd-popup-btn');
+        if (b) b.textContent = 'UPDATE POPUP: ' + (popupOff() ? 'OFF' : 'ON');
+    }
+    window.toggleUpdatePopup = function () {
+        if (popupOff()) {
+            localStorage.removeItem('updNoPopup');
+            localStorage.removeItem('updSkipped');
+        } else {
+            localStorage.setItem('updNoPopup', '1');
+        }
+        showPopupSetting();
+    };
+    showPopupSetting();
+
+    // Settings button: check, then install the newest build right away
+    window.checkAndUpdate = async function () {
+        const newest = await checkForUpdates();
+        if (newest) install(newest);
+    };
+
     window.checkForUpdates = async function () {
         const box = document.getElementById('upd-list');
         status('Checking...');
@@ -73,6 +95,7 @@
                 b.onclick = () => install(rel);
                 if (box) box.appendChild(b);
             });
+            return list[0];
         } catch (e) {
             status('Could not check. Try again later.');
         }
@@ -86,16 +109,40 @@
         }
     });
 
-    // On app start: tell about a new version once; "Cancel" stays quiet until a newer one appears
+    function askToUpdate() {
+        return new Promise(resolve => {
+            _openSysDialog({
+                title: 'UPDATE AVAILABLE', msg: 'A new version is ready.', icon: 'info', color: 'blue', resolve,
+                buttons: [
+                    { label: 'Update now', cls: '', resolve: 'now' },
+                    { label: 'Later', cls: '', resolve: 'later' },
+                    { label: 'Skip version', cls: '', resolve: 'skip' },
+                    { label: "Don't ask again", cls: '', resolve: 'never' }
+                ]
+            });
+            // Four buttons: lay them out two by two
+            const row = document.querySelector('#sys-dialog-overlay .sl-btn-row');
+            if (row) {
+                row.style.flexWrap = 'wrap';
+                row.querySelectorAll('button').forEach((b, i) => {
+                    b.style.flex = '1 1 40%';
+                    if (i) b.classList.add('sl-btn-cancel'); // only "Update now" stands out
+                });
+            }
+        });
+    }
+
+    // On app start: offer a new version
     setTimeout(async () => {
         try {
             const rel = (await newerBuilds()).list[0];
-            if (!rel || localStorage.getItem('updSkipped') === String(rel.build)) return;
+            if (!rel || popupOff() || localStorage.getItem('updSkipped') === String(rel.build)) return;
             queuePopup('update', done => {
-                sysConfirm('A new version is ready. Update now?', { title: 'UPDATE AVAILABLE', color: 'blue', icon: 'info' }).then(ok => {
+                askToUpdate().then(choice => {
                     done();
-                    if (ok) install(rel);
-                    else localStorage.setItem('updSkipped', String(rel.build));
+                    if (choice === 'now') install(rel);
+                    if (choice === 'skip') localStorage.setItem('updSkipped', String(rel.build));
+                    if (choice === 'never') window.toggleUpdatePopup();
                 });
             });
         } catch (e) {}

@@ -1360,6 +1360,10 @@ button.sci-fi-btn.filter-opt.active {
     overflow: hidden;
     font-family: 'Inter', sans-serif;
 }
+/* Long titles, notes and links wrap inside the card instead of stretching it */
+.quest-details { flex: 1; min-width: 0; }
+.quest-title, .quest-notes { overflow-wrap: anywhere; }
+
 /* --- SCHEDULING UI --- */
 .schedule-row {
     display: flex;
