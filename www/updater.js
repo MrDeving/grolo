@@ -66,7 +66,7 @@
     window.toggleUpdatePopup = function () {
         if (popupOff()) {
             localStorage.removeItem('updNoPopup');
-            localStorage.removeItem('updSkipped');
+
         } else {
             localStorage.setItem('updNoPopup', '1');
         }
@@ -116,7 +116,7 @@
                 buttons: [
                     { label: 'Update now', cls: '', resolve: 'now' },
                     { label: 'Later', cls: '', resolve: 'later' },
-                    { label: 'Skip version', cls: '', resolve: 'skip' },
+
                     { label: "Don't ask again", cls: '', resolve: 'never' }
                 ]
             });
@@ -126,6 +126,7 @@
                 row.style.flexWrap = 'wrap';
                 row.querySelectorAll('button').forEach((b, i) => {
                     b.style.flex = '1 1 40%';
+                    if (i === 2) b.style.maxWidth = '100%'; // third button gets its own full row
                     if (i) b.classList.add('sl-btn-cancel'); // only "Update now" stands out
                 });
             }
@@ -136,12 +137,12 @@
     setTimeout(async () => {
         try {
             const rel = (await newerBuilds()).list[0];
-            if (!rel || popupOff() || localStorage.getItem('updSkipped') === String(rel.build)) return;
+            if (!rel || popupOff()) return;
             queuePopup('update', done => {
                 askToUpdate().then(choice => {
                     done();
                     if (choice === 'now') install(rel);
-                    if (choice === 'skip') localStorage.setItem('updSkipped', String(rel.build));
+
                     if (choice === 'never') window.toggleUpdatePopup();
                 });
             });
