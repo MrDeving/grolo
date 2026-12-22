@@ -4876,7 +4876,7 @@ async function cloudLoad() {
         toggleProfileMode('dashboard');
         _sfx('success');
         try { localStorage.setItem('syncLastSync', String(remote.updated || Date.now())); } catch (e) {}
-        syncToast('Loaded \u2713');
+        sysAlert("Your online data was loaded successfully.\nUploaded on " + when + ".", { title: 'DATA LOADED', icon: 'check', color: 'blue' });
     } catch (err) {
         sysAlert("The online data was corrupted. Could not load.", { title: 'SYSTEM ERROR', icon: 'error', color: 'red' });
     }

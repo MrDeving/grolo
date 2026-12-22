@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The System</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='188 188 648 648'><defs><linearGradient id='a' gradientUnits='userSpaceOnUse' x1='220' y1='220' x2='580' y2='690'><stop offset='0' stop-color='%23eaf5fc'/><stop offset='1' stop-color='%23a3defc'/></linearGradient><linearGradient id='b' gradientUnits='userSpaceOnUse' x1='440' y1='340' x2='800' y2='800'><stop offset='0' stop-color='%2392c4e2'/><stop offset='1' stop-color='%233978a6'/></linearGradient></defs><g fill='none' stroke-width='60' stroke-linecap='round'><path stroke='url(%23b)' d='M388 777A292.5 292.5 0 0 0 804.5 512A182.75 182.75 0 0 0 439 512A182.75 182.75 0 0 0 456 589'/><path stroke='url(%23a)' d='M636 247A292.5 292.5 0 0 0 219.5 512A182.75 182.75 0 0 0 585 512A182.75 182.75 0 0 0 568 435'/></g></svg>">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3b3b3b; }
+  iframe {
+    position: absolute; top: 50%; left: 50%;
+    width: 393px; height: 852px; border: 0;
+    box-shadow: 0 0 30px rgba(0,0,0,.5);
+  }
+</style>
+</head>
+<body>
+<iframe id="phone" src="www/index.html" allow="autoplay; clipboard-read; clipboard-write; fullscreen"></iframe>
+<script>
+  // Shrink the phone to fit the window; its inner size stays 393 x 852.
+  const phone = document.getElementById('phone');
+  function fit() {
+    const scale = Math.min(1, (innerWidth - 24) / 393, (innerHeight - 24) / 852);
+    phone.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>
