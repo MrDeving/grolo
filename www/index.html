@@ -455,6 +455,13 @@
                     </div>
                     <div id="snz-hint" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
                 </div>
+                <!-- App Updates -->
+                <div class="data-management-card" id="update-card" style="flex-direction:column;gap:10px;">
+                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">APP UPDATES</div>
+                    <div id="upd-status" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
+                    <div id="upd-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                    <button class="sci-fi-btn" style="width:100%;" onclick="checkForUpdates()">CHECK FOR UPDATES</button>
+                </div>
                 <!-- Alarm Test -->
                 <div class="data-management-card" style="flex-direction:column;gap:10px;">
                     <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">ALARM TEST</div>
@@ -968,5 +975,6 @@
     <script src="app.js"></script>
 <script src="theme.js"></script>
 <script src="designs.js"></script>
+<script src="updater.js"></script>
 </body>
 </html>

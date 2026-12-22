@@ -6,6 +6,9 @@ on:
     paths-ignore: [ edits.txt ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -218,6 +221,16 @@ jobs:
           print(s)
           PYEOF
 
+      - name: Add in-app updater
+        run: |
+          DIR=android/app/src/main/java/com/couchlabs/grolo
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          cp native/AppUpdaterPlugin.java $DIR/
+          sed -i 's/registerPlugin(AppSplashPlugin.class);/&\n        registerPlugin(AppUpdaterPlugin.class);/' $DIR/MainActivity.java
+          sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' $MANIFEST
+          grep -q 'AppUpdaterPlugin' $DIR/MainActivity.java
+          grep -q 'fileprovider' $MANIFEST
+
       - name: Generate App Icons and Splash Screens
         run: npx @capacitor/assets generate --android
 
@@ -229,7 +242,9 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "Setting Android version to $VERSION and build number to ${{ github.run_number }}"
           sed -i "s/versionName \".*\"/versionName \"$VERSION\"/" android/app/build.gradle
-          sed -i "s/versionCode .*/versionCode $(date +%s)/" android/app/build.gradle
+          BUILD_CODE=$(date +%s)
+          echo "BUILD_CODE=$BUILD_CODE" >> $GITHUB_ENV
+          sed -i "s/versionCode .*/versionCode $BUILD_CODE/" android/app/build.gradle
 
       - name: Copy Custom Notification Sounds
         run: |
@@ -4517,3 +4532,12 @@ jobs:
         with:
           name: Grolo-APK
           path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish release for the in-app updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/release/app-release.apk Grolo.apk
+          gh release create "build-$BUILD_CODE" Grolo.apk --target "$GITHUB_SHA" --title "v$VERSION (build ${{ github.run_number }})" --notes "$COMMIT_MSG" --latest
