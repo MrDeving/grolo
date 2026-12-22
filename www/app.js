@@ -5402,6 +5402,10 @@ let notificationTimeout = null;
 
 function showNotification(quest) {
     activeNotificationQuestId = quest.id;
+    if (window.parent !== window && quest.id !== 'error') {
+        const loop = quest.id !== 'system-warning' && (quest.reminderMode === 'alarm' || (quest.reminderMode !== 'notification' && getReminderMode() === 'alarm'));
+        window.parent.postMessage({ sa: 'ring', title: quest.title, body: quest.notes || 'A task requires your attention.', loop: loop }, '*');
+    }
     document.getElementById('notif-title').textContent = quest.title;
     document.getElementById('notif-desc').textContent = quest.notes || "No details provided.";
     document.getElementById('notification-toast').style.display = 'block';
@@ -5425,7 +5429,7 @@ function showNotification(quest) {
     if (notificationTimeout) clearTimeout(notificationTimeout);
     notificationTimeout = setTimeout(() => {
         closeNotification();
-    }, 5000);
+    }, window.parent !== window ? 60000 : 5000); // stays up longer inside preview.html
 }
 
 function closeNotification() {
@@ -5433,6 +5437,7 @@ function closeNotification() {
     if (!toast || toast.style.display === 'none') return;
 
     toast.classList.add('hiding');
+    if (window.parent !== window) window.parent.postMessage({ sa: 'stop' }, '*');
     activeNotificationQuestId = null;
     if (notificationTimeout) clearTimeout(notificationTimeout);
 

@@ -6,6 +6,12 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='188 188 648 648'><defs><linearGradient id='a' gradientUnits='userSpaceOnUse' x1='220' y1='220' x2='580' y2='690'><stop offset='0' stop-color='%23eaf5fc'/><stop offset='1' stop-color='%23a3defc'/></linearGradient><linearGradient id='b' gradientUnits='userSpaceOnUse' x1='440' y1='340' x2='800' y2='800'><stop offset='0' stop-color='%2392c4e2'/><stop offset='1' stop-color='%233978a6'/></linearGradient></defs><g fill='none' stroke-width='60' stroke-linecap='round'><path stroke='url(%23b)' d='M388 777A292.5 292.5 0 0 0 804.5 512A182.75 182.75 0 0 0 439 512A182.75 182.75 0 0 0 456 589'/><path stroke='url(%23a)' d='M636 247A292.5 292.5 0 0 0 219.5 512A182.75 182.75 0 0 0 585 512A182.75 182.75 0 0 0 568 435'/></g></svg>">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #3b3b3b; }
+  #bell {
+    position: fixed; top: 12px; right: 12px; z-index: 2;
+    padding: 10px 16px; border: 1px solid #a3defc; border-radius: 20px;
+    background: #0a1022; color: #eaf5fc; font: 600 13px system-ui, sans-serif; cursor: pointer;
+  }
+  #bell.ringing { background: #b3261e; border-color: #fff; }
   iframe {
     position: absolute; top: 50%; left: 50%;
     width: 393px; height: 852px; border: 0;
@@ -14,6 +20,7 @@
 </style>
 </head>
 <body>
+<button id="bell">🔔 Turn on PC reminders</button>
 <iframe id="phone" src="www/index.html" allow="autoplay; clipboard-read; clipboard-write; fullscreen"></iframe>
 <script>
   // Shrink the phone to fit the window; its inner size stays 393 x 852.
@@ -22,6 +29,59 @@
     const scale = Math.min(1, (innerWidth - 24) / 393, (innerHeight - 24) / 852);
     phone.style.transform = `translate(-50%, -50%) scale(${scale})`;
   }
+  // --- PC reminders: the app tells this page when a task is due ---
+  const bell = document.getElementById('bell');
+  const sound = new Audio('assets/raw/mysound.mp3');
+  const pageTitle = document.title;
+  let flashTimer, stopTimer, popup, idleLabel = bell.textContent;
+
+  function stopRing() {
+    sound.pause();
+    sound.currentTime = 0;
+    clearInterval(flashTimer);
+    clearTimeout(stopTimer);
+    if (popup) popup.close();
+    document.title = pageTitle;
+    bell.textContent = idleLabel;
+    bell.classList.remove('ringing');
+  }
+
+  function ring(title, body, loop) {
+    stopRing();
+    sound.loop = loop;
+    sound.play().catch(() => { bell.textContent = '🔇 Click to allow sound'; });
+    let on = false;
+    flashTimer = setInterval(() => {
+      on = !on;
+      document.title = on ? '⏰ ' + title : pageTitle;
+    }, 1000);
+    if (loop) {
+      bell.textContent = '⏹ STOP ALARM';
+      bell.classList.add('ringing');
+    }
+    stopTimer = setTimeout(stopRing, 60000);
+    if (window.Notification && Notification.permission === 'granted') {
+      popup = new Notification(title, { body: body, silent: true, requireInteraction: loop });
+      popup.onclick = () => { focus(); stopRing(); };
+    }
+  }
+
+  bell.onclick = async () => {
+    if (bell.classList.contains('ringing')) return stopRing();
+    stopRing();
+    sound.loop = false;
+    sound.play().catch(() => {});   // test sound, also unlocks audio
+    const result = window.Notification ? await Notification.requestPermission() : 'denied';
+    idleLabel = result === 'granted' ? '🔔 Reminders on' : '🔔 Sound only (popups not allowed)';
+    bell.textContent = idleLabel;
+  };
+
+  addEventListener('message', (e) => {
+    if (e.source !== phone.contentWindow || !e.data) return;
+    if (e.data.sa === 'ring') ring(e.data.title, e.data.body, e.data.loop);
+    if (e.data.sa === 'stop') stopRing();
+  });
+
   addEventListener('resize', fit);
   fit();
 </script>
