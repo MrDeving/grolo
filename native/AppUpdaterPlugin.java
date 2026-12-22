@@ -21,7 +21,7 @@ import java.net.URL;
 // Downloads a newer APK from this project's GitHub Releases and opens Android's install screen.
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
-    private static final String ALLOWED = "https://github.com/MrDeving/solo-arise/releases/download/";
+    private static final String ALLOWED = "https://github.com/MrDeving/grolo/releases/download/";
 
     private File apk() { return new File(getContext().getCacheDir(), "update.apk"); }
 

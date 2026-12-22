@@ -1,6 +1,6 @@
 // In-app updates: lists newer builds from GitHub Releases, downloads one and opens the installer.
 (function () {
-    const API = 'https://api.github.com/repos/MrDeving/solo-arise/releases?per_page=10';
+    const API = 'https://api.github.com/repos/MrDeving/grolo/releases?per_page=10';
     const plugin = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AppUpdater;
     const card = document.getElementById('update-card');
     if (!plugin) { if (card) card.style.display = 'none'; return; }
