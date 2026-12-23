@@ -4546,7 +4546,7 @@ function loadGameState() {
 // 7. Export Data (Direct Native File System Save)
 const SETTING_KEYS = ['ariseTheme', 'ariseWidgetTheme', 'ariseDesign', 'cardTheme', 'catFilter_home', 'catFilter_quests', 'catRail', 'catStyle',
     'filter_home', 'filter_quests', 'hudStats', 'nextUpBanner', 'nextUpMode', 'reminderCountdown', 'reminderMode', 'snoozeMins',
-    'sortSoonest', 'resetTime', 'amazingGearBest', 'amazingGearBestGates', 'gearSound', 'gearHaptics', 'arcadeBestScore'];
+    'sortSoonest', 'resetTime', 'amazingGearBest', 'amazingGearBestGates', 'gearSound', 'gearHaptics', 'gearDark', 'arcadeBestScore'];
 function collectSettings() {
     const out = {};
     SETTING_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) out[k] = v; });
@@ -6254,6 +6254,14 @@ const GEARG = {
 };
 
 // ---------- preferences ----------
+function gearDark() { try { return localStorage.getItem('gearDark') === '1'; } catch (e) { return false; } }
+function gearInk() { return gearDark() ? '#f8fafc' : '#0a0a0a'; }
+function gearBg() { return gearDark() ? '#0b0f1a' : '#ffffff'; }
+function gearToggleTheme() {
+    try { localStorage.setItem('gearDark', gearDark() ? '0' : '1'); } catch (e) {}
+    gearSyncToggles();
+    gearDraw();
+}
 function gearPref(key) { try { return localStorage.getItem(key) !== '0'; } catch (e) { return true; } }
 function gearTogglePref(key) {
     try { localStorage.setItem(key, gearPref(key) ? '0' : '1'); } catch (e) {}
@@ -6261,6 +6269,9 @@ function gearTogglePref(key) {
     if (key === 'gearSound') gearSfx('score', 0); else gearBuzz(20);
 }
 function gearSyncToggles() {
+    const panel = document.getElementById('arcade-game-panel'), theme = document.getElementById('gz-theme');
+    if (panel) panel.classList.toggle('gz-dark', gearDark());
+    if (theme) theme.textContent = gearDark() ? 'LIGHT MODE' : 'DARK MODE';
     [['gz-sound', 'gearSound'], ['gz-haptic', 'gearHaptics']].forEach(([id, key]) => {
         const el = document.getElementById(id);
         if (el) { el.classList.toggle('on', gearPref(key)); el.setAttribute('aria-pressed', gearPref(key)); }
@@ -6560,14 +6571,14 @@ function gearDrawCog(ctx, x, y, r, angleDeg, sq) {
     ctx.translate(x, y);
     ctx.scale(1 - (sq || 0) * 0.6, 1 + (sq || 0));
     ctx.rotate(angleDeg * Math.PI / 180);
-    ctx.fillStyle = '#0a0a0a';
+    ctx.fillStyle = gearInk();
     for (let i = 0; i < teeth; i++) {
         ctx.fillRect(-r * 0.12, -r * 1.04, r * 0.24, r * 0.3);
         ctx.rotate(Math.PI * 2 / teeth);
     }
     ctx.beginPath(); ctx.arc(0, 0, r * 0.71, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = r * 0.25; ctx.stroke();
+    ctx.fillStyle = gearBg(); ctx.fill();
+    ctx.strokeStyle = gearInk(); ctx.lineWidth = r * 0.25; ctx.stroke();
     ctx.restore();
 }
 
@@ -6579,7 +6590,7 @@ function gearDraw() {
     const sy = (y) => (vY + G.viewH - y) * s;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = gearBg();
     ctx.fillRect(0, 0, G.cw, G.ch);
 
     ctx.save();
@@ -6591,23 +6602,23 @@ function gearDraw() {
         row.blocks.forEach(b => gearDrawBrick(ctx, sx(b.x), sy(b.y + C.QUAD), C.QUAD * s, C.QUAD * s, row.color.a));
         // perfect lane marker
         if (!row.scored) {
-            ctx.fillStyle = '#d4d8df';
+            ctx.fillStyle = gearDark() ? '#334155' : '#d4d8df';
             ctx.fillRect(sx(row.cx - C.PERFECT), sy(row.y + C.BRICK_H / 2) - dpr, C.PERFECT * 2 * s, dpr * 2);
         }
         // high score line
         if (G.bestGates > 0 && row.i === G.bestGates) {
             const y = sy(row.y + C.BRICK_H + 3);
             ctx.save();
-            ctx.strokeStyle = '#111827'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([9 * dpr, 7 * dpr]);
+            ctx.strokeStyle = gearInk(); ctx.lineWidth = 2 * dpr; ctx.setLineDash([9 * dpr, 7 * dpr]);
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(G.cw, y); ctx.stroke();
-            ctx.fillStyle = '#111827'; ctx.font = '800 ' + (11 * dpr) + 'px Inter, system-ui, sans-serif';
+            ctx.fillStyle = gearInk(); ctx.font = '800 ' + (11 * dpr) + 'px Inter, system-ui, sans-serif';
             ctx.fillText('HIGH SCORE', 10 * dpr, y - 7 * dpr);
             ctx.restore();
         }
     });
 
     // faint trail
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#111827';
+    ctx.lineCap = 'round'; ctx.strokeStyle = gearInk();
     for (let i = 1; i < G.trail.length; i++) {
         const f = i / G.trail.length;
         ctx.globalAlpha = f * 0.1; ctx.lineWidth = f * C.R * s;
@@ -6621,7 +6632,7 @@ function gearDraw() {
     G.parts.forEach(p => {
         const life = Math.max(0, p.life / p.max);
         ctx.globalAlpha = life;
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = p.color === '#111827' ? gearInk() : p.color;
         ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r * s * life, 0, Math.PI * 2); ctx.fill();
     });
 
@@ -6629,9 +6640,9 @@ function gearDraw() {
     G.texts.forEach(t => {
         ctx.globalAlpha = Math.min(1, t.life * 2.5);
         ctx.font = '900 ' + (t.size * dpr) + 'px Inter, system-ui, sans-serif';
-        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#ffffff'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = gearBg(); ctx.lineJoin = 'round';
         ctx.strokeText(t.text, sx(t.x), sy(t.y));
-        ctx.fillStyle = t.color; ctx.fillText(t.text, sx(t.x), sy(t.y));
+        ctx.fillStyle = t.color === '#111827' ? gearInk() : t.color; ctx.fillText(t.text, sx(t.x), sy(t.y));
     });
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -6640,7 +6651,7 @@ function gearDraw() {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.globalAlpha = Math.max(0, Math.min(1, G.banner.life * 2, (1.8 - G.banner.life) * 5));
-        ctx.lineWidth = 6 * dpr; ctx.strokeStyle = '#ffffff'; ctx.lineJoin = 'round';
+        ctx.lineWidth = 6 * dpr; ctx.strokeStyle = gearBg(); ctx.lineJoin = 'round';
         ctx.font = '900 ' + (30 * dpr) + 'px Inter, system-ui, sans-serif';
         ctx.strokeText(G.banner.sub, G.cw / 2, G.ch * 0.27);
         ctx.fillStyle = G.banner.color; ctx.fillText(G.banner.sub, G.cw / 2, G.ch * 0.27);
@@ -6661,7 +6672,7 @@ function gearDrawHint(ctx) {
     const G = GEARG, d = G.dpr, y = G.ch - 70 * d;
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#e5e7eb';
+    ctx.fillStyle = gearDark() ? '#1f2937' : '#e5e7eb';
     ctx.fillRect(G.cw / 2 - d / 2, y - 30 * d, d, 56 * d);
     ctx.fillStyle = '#6b7280'; ctx.font = '800 ' + (13 * d) + 'px Inter, system-ui, sans-serif';
     ctx.fillText('‹  TAP LEFT', G.cw * 0.25, y);
@@ -6772,6 +6783,7 @@ function gearOpen() {
     if (!G.canvas) return;
     G.ctx = G.canvas.getContext('2d');
     gearBindInput();
+    gearSyncToggles();
     G.best = gearReadNumber('amazingGearBest');
     G.bestGates = gearReadNumber('amazingGearBestGates');
     gearBegin();
@@ -6888,7 +6900,7 @@ function gearDrawCardPreview() {
             return;
         }
         const t = now / 1000;
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, CH);
+        ctx.fillStyle = gearBg(); ctx.fillRect(0, 0, CW, CH);
         const color = GEAR_ZONES[0].a;
         for (let k = 0; k < 2; k++) {
             const y = ((t * 7 * u + k * CH * 0.65) % (CH * 1.3)) - CH * 0.15;

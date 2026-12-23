@@ -3121,6 +3121,17 @@ button.sci-fi-btn.filter-opt.active {
 .gz-overlay[data-mode="paused"] .gz-over-only { display: none; }
 .gz-overlay[data-mode="over"] .gz-pause-only { display: none; }
 
+/* Dark mode */
+.arcade-game-panel.gz-dark #gear-canvas { background: #0b0f1a; }
+.gz-dark #gz-hud { color: #f8fafc; }
+.gz-dark .gear-pause-btn { color: #f8fafc; background: #0b0f1a; border-color: #f8fafc; }
+.gz-dark .gz-sheet { background: #151b2b; border-color: #283044; color: #f8fafc; }
+.gz-dark .gz-stats div, .gz-dark .gz-medal-card, .gz-dark .gz-btn { background: #222a3d; color: #f8fafc; }
+.gz-dark .gz-btn.primary { background: #f8fafc; color: #0a0a0a; }
+.gz-dark .gz-btn.toggle { color: #64748b; }
+.gz-dark .gz-btn.toggle.on { color: #f8fafc; box-shadow: inset 0 0 0 2px #f8fafc; }
+.gz-dark .gz-medal-card .gz-track { background: #334155; }
+
 /* Lobby hero card */
 .arcade-game-card.gz-hero { grid-column: 1 / -1; }
 .gz-hero .arcade-card-preview { height: auto; aspect-ratio: 17 / 9; }
