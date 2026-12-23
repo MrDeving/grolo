@@ -756,6 +756,22 @@ function setNextUpMode(m) {
     updateNextUpModeUI();
     updateNextUpBanner();
 }
+function getHudStatsEnabled() {
+    try { return localStorage.getItem('hudStats') !== 'off'; } catch (e) { return true; }
+}
+function updateHudStatsUI() {
+    const on = getHudStatsEnabled();
+    document.getElementById('hudstats-on')?.classList.toggle('outline', !on);
+    document.getElementById('hudstats-off')?.classList.toggle('outline', on);
+    syncHeaderHeight();
+}
+function setHudStats(on) {
+    try { localStorage.setItem('hudStats', on ? 'on' : 'off'); } catch (e) {}
+    updateHudStatsUI();
+}
+document.addEventListener('DOMContentLoaded', updateHudStatsUI);
+if (document.readyState !== 'loading') updateHudStatsUI();
+
 function setNextUp(on) {
     try { localStorage.setItem('nextUpBanner', on ? 'on' : 'off'); } catch (e) {}
     updateNextUpUI();
@@ -772,7 +788,12 @@ function syncHeaderHeight() {
         const ban = document.getElementById('next-up-banner');
         if (card && ban && ban.parentElement !== card) card.appendChild(ban);
         if (!hdr) return;
-        const h = 180 + ((ban && ban.offsetHeight) ? Math.ceil(ban.offsetHeight) + 8 : 0);
+        const off = !getHudStatsEnabled();
+        document.body.classList.remove('hud-stats-off');
+        const bottom = card && card.querySelector('.hud-bottom');
+        const cut = off ? ((bottom && bottom.offsetHeight) || 40) + 17 : 0;
+        document.body.classList.toggle('hud-stats-off', off);
+        const h = 180 - cut + ((ban && ban.offsetHeight) ? Math.ceil(ban.offsetHeight) + 8 : 0);
         if (h !== window._hdrH) {
             window._hdrH = h;
             document.documentElement.style.setProperty('--hdr-h', h + 'px');

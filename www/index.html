@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>The System</title>
     <link rel="stylesheet" href="style.css">
+    <style>body.hud-stats-off .hud-divider, body.hud-stats-off .hud-bottom { display: none; }</style>
     
 
 
@@ -431,6 +432,14 @@
                         <button id="rcount-off" class="sci-fi-btn outline" style="flex:1;padding-left:6px;padding-right:6px;" onclick="setReminderCountdown(false)">OFF</button>
                     </div>
                     <div id="rcount-hint" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
+                </div>
+                <!-- Profile Card EXP + Reset -->
+                <div class="data-management-card" style="flex-direction:column;gap:10px;">
+                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">PROFILE CARD EXP + RESET TIMER</div>
+                    <div style="display:flex;gap:8px;">
+                        <button id="hudstats-on" class="sci-fi-btn" style="flex:1;" onclick="setHudStats(true)">ON</button>
+                        <button id="hudstats-off" class="sci-fi-btn outline" style="flex:1;" onclick="setHudStats(false)">OFF</button>
+                    </div>
                 </div>
                 <!-- Next Up Banner -->
                 <div class="data-management-card" style="flex-direction:column;gap:10px;">
