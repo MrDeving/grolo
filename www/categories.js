@@ -19,7 +19,7 @@
     const blank = () => ({ mode: 'all', ids: [], group: false, closed: {} });
     const F = { home: Object.assign(blank(), store.get('catFilter_home', {})), quests: Object.assign(blank(), store.get('catFilter_quests', {})) };
     let railOpen = store.get('catRail', true);
-    let formCat = null;        // category picked in the quest form
+    let formCats = [];        // category picked in the quest form
     let sheet = null;          // open bottom sheet
     let query = '';
 
@@ -31,13 +31,14 @@
         return systemState.categories;
     };
     const cat = id => cats().find(c => c.id === id);
+    const catsOf = q => { const ids = Array.isArray(q.categories) ? q.categories : [q.category]; return cats().filter(c => ids.includes(c.id)); };
     const isDaily = q => q.type === 'daily' || !q.type;
     const questsOf = tab => systemState.quests.filter(q => isDaily(q) === (tab === 'home'));
     const matches = (q, f) => {
-        const c = cat(q.category);
+        const mine = catsOf(q), c = mine.length;
         if (f.mode === 'tagged') return !!c;
         if (f.mode === 'untagged') return !c;
-        if (f.mode === 'pick') return !!c && f.ids.includes(c.id);
+        if (f.mode === 'pick') return mine.some(x => f.ids.includes(x.id));
         return true;
     };
     const saveFilter = tab => store.set('catFilter_' + tab, F[tab]);
@@ -118,7 +119,7 @@
         }).join('');
         const list = cats().map(c => {
             const on = f.mode === 'pick' && f.ids.includes(c.id), named = on && !systemState.hideCatName;
-            return `<button class="cat-chip ${on ? 'on' : ''} ${named ? '' : 'icon'}" style="--c:${c.color}" data-cat="pick:${c.id}" data-hold="${c.id}" aria-label="${esc(c.name)}">${ico(c.icon, 15)}${named ? esc(c.name) + `<b>${questsOf(tab).filter(q => q.category === c.id).length}</b>` : ''}</button>`;
+            return `<button class="cat-chip ${on ? 'on' : ''} ${named ? '' : 'icon'}" style="--c:${c.color}" data-cat="pick:${c.id}" data-hold="${c.id}" aria-label="${esc(c.name)}">${ico(c.icon, 15)}${named ? esc(c.name) + `<b>${questsOf(tab).filter(q => catsOf(q).some(x => x.id === c.id)).length}</b>` : ''}</button>`;
         }).join('');
         return `${modes}<span class="cat-sep"></span>${list}<span class="cat-sep"></span>
             <button class="cat-chip icon ${f.group ? 'on' : ''}" data-cat="group" aria-label="Group by category">${ico('group', 15)}</button>
@@ -162,11 +163,11 @@
             const q = systemState.quests.find(x => String(x.id) === w.dataset.id);
             if (!q) return;
             if (!matches(q, f)) { w.remove(); return; }
-            const c = cat(q.category);
-            if (c && !f.group) {
+            for (const c of f.group ? [] : catsOf(q)) {
                 const tag = document.createElement('span');
                 tag.className = 'cat-tag';
                 tag.style.color = c.color;
+                tag.style.marginRight = '4px';
                 tag.style.background = c.color + '24';
                 tag.innerHTML = ico(c.icon, 12) + esc(c.name);
                 w.querySelector('.quest-details').appendChild(tag);
@@ -185,7 +186,10 @@
         }
         if (!f.group) return;
         [...cats(), { id: 0, name: 'Uncategorized', icon: 'circle-dashed', color: '#94a3b8' }].forEach(c => {
-            const items = shown.filter(([, q]) => c.id ? q.category === c.id : !cat(q.category));
+            const items = shown.filter(([, q]) => {
+                const mine = catsOf(q), main = (f.mode === 'pick' && mine.find(x => f.ids.includes(x.id))) || mine[0];
+                return (main ? main.id : 0) === c.id;
+            });
             if (!items.length) return;
             const closed = !!f.closed[c.id];
             const head = document.createElement('button');
@@ -214,26 +218,26 @@
         el = document.createElement('div');
         el.id = 'cat-form-section';
         el.className = 'quest-section';
-        el.innerHTML = '<label>Category</label><div class="cat-pick"></div>';
+        el.innerHTML = '<label>Categories</label><div class="cat-pick"></div>';
         const line = document.createElement('div'); line.className = 'divider';
         after.before(el, line);
         return el;
     }
     function drawForm() {
         ensureFormSection().querySelector('.cat-pick').innerHTML =
-            `<button class="cat-chip ${cat(formCat) ? '' : 'on'}" data-cat="form:0">None</button>` +
-            cats().map(c => `<button class="cat-chip ${formCat === c.id ? 'on' : ''}" style="--c:${c.color}" data-cat="form:${c.id}">${ico(c.icon, 14)}${esc(c.name)}</button>`).join('') +
+            `<button class="cat-chip ${formCats.some(cat) ? '' : 'on'}" data-cat="form:0">None</button>` +
+            cats().map(c => `<button class="cat-chip ${formCats.includes(c.id) ? 'on' : ''}" style="--c:${c.color}" data-cat="form:${c.id}">${ico(c.icon, 14)}${esc(c.name)}</button>`).join('') +
             `<button class="cat-chip" data-cat="edit:0:form">+ New</button>`;
     }
 
     const _snap = window._questFormSnapshot;
-    window._questFormSnapshot = () => _snap() + '|' + formCat;
+    window._questFormSnapshot = () => _snap() + '|' + [...formCats].sort();
 
     const _openAdd = window.openAddQuestModal;
     window.openAddQuestModal = function (type = 'daily') {
         const r = _openAdd.call(this, type);
         const f = F[type === 'daily' ? 'home' : 'quests'];
-        formCat = f.mode === 'pick' && f.ids.length === 1 ? f.ids[0] : null;   // inherit the active category
+        formCats = f.mode === 'pick' && f.ids.length === 1 ? [f.ids[0]] : [];   // inherit the active category
         drawForm();
         _questSnap = window._questFormSnapshot();
         return r;
@@ -242,7 +246,7 @@
     window.openEditQuestModal = function (id) {
         const r = _openEdit.call(this, id);
         const q = systemState.quests.find(x => x.id === id);
-        formCat = q && cat(q.category) ? q.category : null;
+        formCats = q ? catsOf(q).map(c => c.id) : [];
         drawForm();
         _questSnap = window._questFormSnapshot();
         return r;
@@ -255,7 +259,7 @@
         const r = _saveQuest.apply(this, args);
         if (title) {
             const q = systemState.quests.find(x => editing !== null ? x.id === editing : !before.has(x.id));
-            if (q) { q.category = formCat; saveGameState(); renderQuests(); }
+            if (q) { q.categories = cats().filter(c => formCats.includes(c.id)).map(c => c.id); q.category = q.categories[0] ?? null; saveGameState(); renderQuests(); }
         }
         return r;
     };
@@ -316,7 +320,7 @@
         let title = 'CATEGORIES', body = '';
         if (sheet.kind === 'manage') {
             body = cats().map((c, i) => `<div class="cat-row" style="--c:${c.color}"><span class="cat-badge">${ico(c.icon, 18)}</span>
-                <span class="n">${esc(c.name)}<small>${systemState.quests.filter(q => q.category === c.id).length} quests</small></span>
+                <span class="n">${esc(c.name)}<small>${systemState.quests.filter(q => catsOf(q).some(x => x.id === c.id)).length} quests</small></span>
                 ${i ? `<button class="cat-mini" data-cat="up:${c.id}" aria-label="Move up">${ico('arrow-up')}</button>` : ''}
                 <button class="cat-mini" data-cat="edit:${c.id}" aria-label="Edit">${ico('pencil')}</button>
                 <button class="cat-mini" style="color:#f87171" data-cat="askdel:${c.id}" aria-label="Delete">${ico('trash-2')}</button></div>`).join('')
@@ -363,7 +367,7 @@
         else if (k === 'names') { systemState.hideCatName = !systemState.hideCatName; drawSheet(); commit(); }
         else if (k === 'group') { f.group = !f.group; refilter(); }
         else if (k === 'fold') { f.closed[n] = !f.closed[n]; refilter(); }
-        else if (k === 'form') { formCat = n || null; drawForm(); }
+        else if (k === 'form') { formCats = !n ? [] : formCats.includes(n) ? formCats.filter(x => x !== n) : [...formCats, n]; drawForm(); }
         else if (k === 'manage') { tap(); sheet = { kind: 'manage' }; drawSheet(); }
         else if (k === 'edit') { tap(); openEditor(n, extra); }
         else if (k === 'close') { sheet = null; window.closeCategorySheet(); }
@@ -382,7 +386,7 @@
             else { d.id = Date.now(); cats().push(d); }
             sheet = back;
             if (sheet) drawSheet(); else window.closeCategorySheet();
-            if (from === 'form') { formCat = d.id; drawForm(); }
+            if (from === 'form') { formCats = [...formCats, d.id]; drawForm(); }
             commit();
         }
         else if (k === 'up') {
@@ -393,7 +397,7 @@
         else if (k === 'askdel') { sheet = { kind: 'del', id: n, back: sheet }; drawSheet(); }
         else if (k === 'del') {
             systemState.categories = cats().filter(c => c.id !== n);
-            systemState.quests.forEach(q => { if (q.category === n) q.category = null; });
+            systemState.quests.forEach(q => { if (q.categories) q.categories = q.categories.filter(x => x !== n); if (q.category === n) q.category = q.categories?.[0] ?? null; });
             Object.keys(F).forEach(t => {
                 F[t].ids = F[t].ids.filter(x => x !== n);
                 if (F[t].mode === 'pick' && !F[t].ids.length) F[t].mode = 'all';
