@@ -1,0 +1,33 @@
+=== FILE: www/categories.js
+<<<<<<< SEARCH
+const on = f.mode === m, short = m !== 'all' && !on;
+=======
+const on = f.mode === m, short = m !== 'all' && (!on || !!systemState.hideCatName);
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const on = f.mode === 'pick' && f.ids.includes(c.id);
+=======
+const on = f.mode === 'pick' && f.ids.includes(c.id), named = on && !systemState.hideCatName;
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+<button class="cat-chip ${on ? 'on' : 'icon'}" style
+=======
+<button class="cat-chip ${on ? 'on' : ''} ${named ? '' : 'icon'}" style
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+${on ? esc(c.name) + `<b>
+=======
+${named ? esc(c.name) + `<b>
+>>>>>>> REPLACE
+<<<<<<< SEARCH
++ '<button class="cat-wide" data-cat="edit:0">+ NEW CATEGORY</button>';
+=======
++ `<div class="cat-row"><span class="n">Show name when selected<small>Off keeps the icons compact</small></span><button class="cat-chip ${systemState.hideCatName ? '' : 'on'}" data-cat="names" aria-pressed="${!systemState.hideCatName}">${systemState.hideCatName ? 'OFF' : 'ON'}</button></div>`
+                + '<button class="cat-wide" data-cat="edit:0">+ NEW CATEGORY</button>';
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+else if (k === 'group') { f.group = !f.group; refilter(); }
+=======
+else if (k === 'names') { systemState.hideCatName = !systemState.hideCatName; drawSheet(); commit(); }
+        else if (k === 'group') { f.group = !f.group; refilter(); }
+>>>>>>> REPLACE
