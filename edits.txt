@@ -1,0 +1,172 @@
+=== FILE: www/app.js
+<<<<<<< SEARCH
+// ---------- preferences ----------
+=======
+// ---------- preferences ----------
+function gearDark() { try { return localStorage.getItem('gearDark') === '1'; } catch (e) { return false; } }
+function gearInk() { return gearDark() ? '#f8fafc' : '#0a0a0a'; }
+function gearBg() { return gearDark() ? '#0b0f1a' : '#ffffff'; }
+function gearToggleTheme() {
+    try { localStorage.setItem('gearDark', gearDark() ? '0' : '1'); } catch (e) {}
+    gearSyncToggles();
+    gearDraw();
+}
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+function gearSyncToggles() {
+=======
+function gearSyncToggles() {
+    const panel = document.getElementById('arcade-game-panel'), theme = document.getElementById('gz-theme');
+    if (panel) panel.classList.toggle('gz-dark', gearDark());
+    if (theme) theme.textContent = gearDark() ? 'LIGHT MODE' : 'DARK MODE';
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    ctx.fillStyle = '#0a0a0a';
+    for (let i = 0; i < teeth; i++) {
+=======
+    ctx.fillStyle = gearInk();
+    for (let i = 0; i < teeth; i++) {
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = r * 0.25; ctx.stroke();
+=======
+    ctx.fillStyle = gearBg(); ctx.fill();
+    ctx.strokeStyle = gearInk(); ctx.lineWidth = r * 0.25; ctx.stroke();
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, G.cw, G.ch);
+
+=======
+    ctx.fillStyle = gearBg();
+    ctx.fillRect(0, 0, G.cw, G.ch);
+
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.fillStyle = '#d4d8df';
+=======
+ctx.fillStyle = gearDark() ? '#334155' : '#d4d8df';
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.strokeStyle = '#111827'; ctx.lineWidth = 2 * dpr;
+=======
+ctx.strokeStyle = gearInk(); ctx.lineWidth = 2 * dpr;
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.fillStyle = '#111827'; ctx.font = '800 '
+=======
+ctx.fillStyle = gearInk(); ctx.font = '800 '
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.lineCap = 'round'; ctx.strokeStyle = '#111827';
+=======
+ctx.lineCap = 'round'; ctx.strokeStyle = gearInk();
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r * s * life
+=======
+        ctx.fillStyle = p.color === '#111827' ? gearInk() : p.color;
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r * s * life
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#ffffff';
+=======
+ctx.lineWidth = 4 * dpr; ctx.strokeStyle = gearBg();
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.fillStyle = t.color; ctx.fillText(
+=======
+ctx.fillStyle = t.color === '#111827' ? gearInk() : t.color; ctx.fillText(
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.lineWidth = 6 * dpr; ctx.strokeStyle = '#ffffff';
+=======
+ctx.lineWidth = 6 * dpr; ctx.strokeStyle = gearBg();
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(G.cw / 2 - d / 2
+=======
+ctx.fillStyle = gearDark() ? '#1f2937' : '#e5e7eb';
+    ctx.fillRect(G.cw / 2 - d / 2
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    gearBindInput();
+    G.best = gearReadNumber
+=======
+    gearBindInput();
+    gearSyncToggles();
+    G.best = gearReadNumber
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, CH);
+=======
+ctx.fillStyle = gearBg(); ctx.fillRect(0, 0, CW, CH);
+>>>>>>> REPLACE
+
+=== FILE: www/app.js
+<<<<<<< SEARCH
+'gearSound', 'gearHaptics',
+=======
+'gearSound', 'gearHaptics', 'gearDark',
+>>>>>>> REPLACE
+
+=== FILE: www/index.html
+<<<<<<< SEARCH
+                    <div class="gz-row">
+                        <button class="gz-btn gz-pause-only" onclick="gearBegin()">
+=======
+                    <button class="gz-btn" id="gz-theme" onclick="gearToggleTheme()">DARK MODE</button>
+                    <div class="gz-row">
+                        <button class="gz-btn gz-pause-only" onclick="gearBegin()">
+>>>>>>> REPLACE
+
+=== FILE: www/style.css
+<<<<<<< SEARCH
+/* Lobby hero card */
+=======
+/* Dark mode */
+.arcade-game-panel.gz-dark #gear-canvas { background: #0b0f1a; }
+.gz-dark #gz-hud { color: #f8fafc; }
+.gz-dark .gear-pause-btn { color: #f8fafc; background: #0b0f1a; border-color: #f8fafc; }
+.gz-dark .gz-sheet { background: #151b2b; border-color: #283044; color: #f8fafc; }
+.gz-dark .gz-stats div, .gz-dark .gz-medal-card, .gz-dark .gz-btn { background: #222a3d; color: #f8fafc; }
+.gz-dark .gz-btn.primary { background: #f8fafc; color: #0a0a0a; }
+.gz-dark .gz-btn.toggle { color: #64748b; }
+.gz-dark .gz-btn.toggle.on { color: #f8fafc; box-shadow: inset 0 0 0 2px #f8fafc; }
+.gz-dark .gz-medal-card .gz-track { background: #334155; }
+
+/* Lobby hero card */
+>>>>>>> REPLACE
