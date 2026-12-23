@@ -38,25 +38,56 @@ public class AppUpdaterPlugin extends Plugin {
         }
     }
 
+    private volatile String stop = null; // "paused" or "cancelled"
+
+    private File part() { return new File(getContext().getCacheDir(), "update.apk.part"); }
+
+    @PluginMethod
+    public void pause(PluginCall call) {
+        stop = "paused";
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        stop = "cancelled";
+        part().delete();
+        call.resolve();
+    }
+
+    private void finished(PluginCall call, String state) {
+        if ("cancelled".equals(state)) part().delete();
+        JSObject ret = new JSObject();
+        ret.put("state", state);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void download(PluginCall call) {
         final String url = call.getString("url", "");
+        final boolean resume = Boolean.TRUE.equals(call.getBoolean("resume", false));
         if (!url.startsWith(ALLOWED)) { call.reject("Unknown download address"); return; }
+        stop = null;
         new Thread(() -> {
             HttpURLConnection con = null;
             try {
-                File part = new File(getContext().getCacheDir(), "update.apk.part");
+                File part = part();
+                long have = resume && part.exists() ? part.length() : 0;
                 con = (HttpURLConnection) new URL(url).openConnection();
                 con.setConnectTimeout(20000);
                 con.setReadTimeout(30000);
-                if (con.getResponseCode() != 200) throw new Exception("Server answered " + con.getResponseCode());
-                long total = con.getContentLength();
-                long done = 0;
+                if (have > 0) con.setRequestProperty("Range", "bytes=" + have + "-");
+                int code = con.getResponseCode();
+                if (code != 200 && code != 206) { part.delete(); throw new Exception("Server answered " + code); }
+                if (code == 200) have = 0; // server sent the whole file again
+                long length = con.getContentLength();
+                long total = length > 0 ? have + length : 0;
+                long done = have;
                 int last = -1;
-                try (InputStream in = con.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                try (InputStream in = con.getInputStream(); OutputStream out = new FileOutputStream(part, have > 0)) {
                     byte[] buf = new byte[65536];
                     int n;
-                    while ((n = in.read(buf)) != -1) {
+                    while (stop == null && (n = in.read(buf)) != -1) {
                         out.write(buf, 0, n);
                         done += n;
                         int pct = total > 0 ? (int) (done * 100 / total) : 0;
@@ -68,12 +99,14 @@ public class AppUpdaterPlugin extends Plugin {
                         }
                     }
                 }
+                if (stop != null) { finished(call, stop); return; }
                 if (total > 0 && done != total) throw new Exception("Download was cut off");
                 apk().delete();
                 if (!part.renameTo(apk())) throw new Exception("Could not save the file");
-                call.resolve();
+                finished(call, "done");
             } catch (Exception e) {
-                call.reject(e.getMessage() != null ? e.getMessage() : "Download failed");
+                if (stop != null) finished(call, stop);
+                else call.reject(e.getMessage() != null ? e.getMessage() : "Download failed");
             } finally {
                 if (con != null) con.disconnect();
             }

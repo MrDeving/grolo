@@ -5,19 +5,59 @@
     const card = document.getElementById('update-card');
     if (!plugin) { if (card) card.style.display = 'none'; return; }
 
-    let busy = false, waitingForPermission = false;
+    let waitingForPermission = false;
     const status = text => { const el = document.getElementById('upd-status'); if (el) el.textContent = text; };
 
-    function pill(text) {
-        let el = document.getElementById('upd-pill');
-        if (!text) { if (el) el.remove(); return; }
+    // Floating download bar with pause/resume and cancel
+    let job = null; // { rel, percent, state: 'running' | 'paused', stop: null | 'pause' | 'cancel' }
+
+    function drawBar() {
+        let el = document.getElementById('upd-bar');
+        if (!job) { if (el) el.remove(); return; }
         if (!el) {
             el = document.createElement('div');
-            el.id = 'upd-pill';
-            el.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:100000;padding:10px 18px;border-radius:20px;background:#0a1022;color:#eaf5fc;border:1px solid #a3defc;font-size:13px;white-space:nowrap;';
+            el.id = 'upd-bar';
+            el.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:24px;background:#0a1022;color:#eaf5fc;border:1px solid #a3defc;font-size:13px;white-space:nowrap;';
+            const text = document.createElement('span');
+            text.style.cssText = 'min-width:130px;';
+            el.appendChild(text);
+            [pauseOrResume, cancelDownload].forEach(action => {
+                const b = document.createElement('button');
+                b.style.cssText = 'width:34px;height:34px;border-radius:50%;border:1px solid #a3defc;background:transparent;color:#eaf5fc;font-size:14px;';
+                b.onclick = action;
+                el.appendChild(b);
+            });
             document.body.appendChild(el);
         }
-        el.textContent = text;
+        const paused = job.state === 'paused';
+        const [toggle, close] = el.querySelectorAll('button');
+        el.firstChild.textContent = (paused ? 'Paused ' : 'Downloading ') + job.percent + '%';
+        toggle.textContent = paused ? '\u25B6\uFE0E' : '\u275A\u275A';
+        toggle.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+        close.textContent = '\u2715';
+        close.setAttribute('aria-label', 'Cancel download');
+        status(el.firstChild.textContent);
+    }
+
+    function pauseOrResume() {
+        if (!job) return;
+        if (job.state === 'paused') return run(true);
+        job.stop = 'pause';
+        plugin.pause();
+    }
+
+    function cancelDownload() {
+        if (!job) return;
+        const running = job.state === 'running';
+        job.stop = 'cancel';
+        plugin.cancel();
+        if (!running) finish('Download cancelled.');
+    }
+
+    function finish(message) {
+        job = null;
+        drawBar();
+        status(message);
     }
 
     async function newerBuilds() {
@@ -38,24 +78,38 @@
         if (waitingForPermission) status('Turn on "Allow from this source", then come back.');
     }
 
-    async function install(rel) {
-        if (busy) return;
-        busy = true;
+    async function run(resume) {
+        const mine = job;
+        mine.state = 'running';
+        mine.stop = null;
         let listener;
         try {
-            pill('Downloading 0%');
-            listener = await plugin.addListener('progress', p => { pill('Downloading ' + p.percent + '%'); status('Downloading ' + p.percent + '%'); });
-            await plugin.download({ url: rel.url });
-            status('Downloaded. Confirm the install.');
+            listener = await plugin.addListener('progress', p => {
+                mine.percent = p.percent;
+                if (job === mine && mine.state === 'running') drawBar();
+            });
+            drawBar();
+            const res = await plugin.download({ url: mine.rel.url, resume: resume });
+            if (job !== mine) return;
+            if (mine.stop === 'cancel') { plugin.cancel(); finish('Download cancelled.'); return; }
+            if (res && res.state === 'paused') { mine.state = 'paused'; drawBar(); return; }
+            finish('Downloaded. Confirm the install.');
             await openInstaller();
         } catch (e) {
-            status('Update failed: ' + e.message);
-            sysAlert('The update failed. Check your internet and try again.', { title: 'UPDATE' });
+            if (job !== mine) { status('Update failed: ' + e.message); return; }
+            if (mine.stop === 'cancel') { finish('Download cancelled.'); return; }
+            mine.state = 'paused';
+            drawBar();
+            status('Download stopped: ' + e.message);
         } finally {
             if (listener) listener.remove();
-            pill('');
-            busy = false;
         }
+    }
+
+    function install(rel) {
+        if (job) { sysAlert('A download is already open. Cancel it first.', { title: 'UPDATE' }); return; }
+        job = { rel: rel, percent: 0, state: 'running', stop: null };
+        run(false);
     }
 
     const popupOff = () => localStorage.getItem('updNoPopup') === '1';
@@ -74,11 +128,7 @@
     };
     showPopupSetting();
 
-    // Settings button: check, then install the newest build right away
-    window.checkAndUpdate = async function () {
-        const newest = await checkForUpdates();
-        if (newest) install(newest);
-    };
+
 
     window.checkForUpdates = async function () {
         const box = document.getElementById('upd-list');
@@ -92,7 +142,9 @@
                 b.className = 'sci-fi-btn' + (i ? ' outline' : '');
                 b.style.width = '100%';
                 b.textContent = rel.name + (i ? '' : ' (newest)');
-                b.onclick = () => install(rel);
+                b.onclick = async () => {
+                    if (await sysConfirm('Would you like to start downloading ' + rel.name + '?', { title: 'DOWNLOAD', color: 'blue', icon: 'info' })) install(rel);
+                };
                 if (box) box.appendChild(b);
             });
             return list[0];
