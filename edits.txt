@@ -1,0 +1,7 @@
+=== FILE: www/app.js
+<<<<<<< SEARCH
+onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }"
+=======
+onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }
+                    else if (event.key === 'Backspace' && !this.value) { event.preventDefault(); removeChecklistItem(${i}); const prev = document.querySelectorAll('#checklist-items input')[${Math.max(i - 1, 0)}]; if (prev) { prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); } }"
+>>>>>>> REPLACE
