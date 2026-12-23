@@ -776,11 +776,11 @@
             <div class="arcade-game-grid" id="arcade-game-grid">
 
                 <!-- CARD: The Amazing Gear (playable) -->
-                <div class="arcade-game-card" id="card-amazinggear" onclick="arcadeOpenGame('amazinggear')">
-                    <canvas class="arcade-card-preview" id="preview-amazinggear" width="150" height="90"></canvas>
+                <div class="arcade-game-card gz-hero" id="card-amazinggear" onclick="arcadeOpenGame('amazinggear')">
+                    <canvas class="arcade-card-preview" id="preview-amazinggear" width="680" height="360"></canvas>
                     <div class="arcade-card-info">
                         <div class="arcade-card-name">THE AMAZING GEAR</div>
-                        <div class="arcade-card-genre">ONE-TAP SKILL</div>
+                        <div class="arcade-card-genre">ONE-THUMB CLIMBER</div>
                         <div class="arcade-card-best">BEST: <span id="card-best-amazinggear">0</span></div>
                     </div>
                     <div class="arcade-card-play-btn">PLAY</div>
@@ -841,27 +841,48 @@
                 </div>
             </div>
 
-            <!-- THE AMAZING GEAR: canvas + overlay -->
+            <!-- THE AMAZING GEAR: canvas + HUD + pause/results sheet -->
             <canvas id="gear-canvas"></canvas>
+            <div id="gz-hud" style="display:none;">
+                <div class="gz-score" id="gz-score">0</div>
+                <div class="gz-zone" id="gz-zone">SKYLINE</div>
+                <div class="gz-track"><i id="gz-progress"></i></div>
+                <div class="gz-gems"><b></b><span id="gz-gems">0</span></div>
+                <div class="gz-chips">
+                    <span class="gz-chip" id="gz-combo"></span>
+                    <span class="gz-chip" id="gz-shield">SHIELD</span>
+                    <span class="gz-chip" id="gz-magnet">MAGNET</span>
+                </div>
+            </div>
             <button id="gear-pause-btn" class="gear-pause-btn" style="display:none;" onclick="gearPause()" aria-label="Pause">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
             </button>
-            <div id="gear-overlay" class="game-overlay">
-                <div class="game-overlay-box">
-                    <div class="holo-corner tl"></div><div class="holo-corner tr"></div>
-                    <div class="holo-corner bl"></div><div class="holo-corner br"></div>
-                    <div id="gear-overlay-title" class="overlay-title">THE AMAZING GEAR</div>
-                    <div id="gear-overlay-subtitle" class="overlay-subtitle">TAP LEFT OR RIGHT TO JUMP</div>
-                    <div id="gear-overlay-score-row" class="overlay-score-row" style="display:none;">
-                        <span class="overlay-score-label">SCORE</span>
-                        <span id="gear-overlay-final-score" class="overlay-score-val">0</span>
+            <div id="gear-overlay" class="gz-overlay" data-mode="paused" style="display:none;">
+                <div class="gz-sheet">
+                    <div id="gear-overlay-title" class="gz-title">PAUSED</div>
+                    <div class="gz-over-only">
+                        <div id="gear-overlay-final-score" class="gz-final">0</div>
+                        <div class="gz-sub">BEST <span id="gear-overlay-best">0</span></div>
                     </div>
-                    <div id="gear-overlay-best-row" class="overlay-score-label" style="display:none;">BEST <span id="gear-overlay-best" style="color:var(--neon-blue);">0</span></div>
-                    <div id="gear-overlay-reward-row" class="overlay-reward-row" style="display:none;">
-                        <span id="gear-overlay-reward-text" class="overlay-reward-text">+0 <i data-sli="bolt"></i> CORES EARNED</span>
+                    <div class="gz-stats gz-over-only">
+                        <div><b id="gz-res-gates">0</b><span>GATES</span></div>
+                        <div><b id="gz-res-combo">×0</b><span>COMBO</span></div>
+                        <div><b id="gz-res-gems">0</b><span>GEMS</span></div>
                     </div>
-                    <button class="arcade-launch-btn" id="gear-overlay-btn" onclick="gearOverlayAction()">START</button>
-                    <button class="arcade-launch-btn gear-exit-btn" onclick="arcadeCloseGame()">EXIT</button>
+                    <div class="gz-medal-card gz-over-only">
+                        <div class="gz-medal-head"><span id="gz-medal"></span><span id="gz-medal-next"></span></div>
+                        <div class="gz-track"><i id="gz-medal-bar"></i></div>
+                    </div>
+                    <div id="gear-overlay-reward-text" class="gz-reward gz-over-only"></div>
+                    <button class="gz-btn primary" id="gear-overlay-btn" onclick="gearOverlayAction()">RESUME</button>
+                    <div class="gz-row gz-pause-only">
+                        <button class="gz-btn toggle" id="gz-sound" onclick="gearTogglePref('gearSound')">SOUND</button>
+                        <button class="gz-btn toggle" id="gz-haptic" onclick="gearTogglePref('gearHaptics')">VIBRATION</button>
+                    </div>
+                    <div class="gz-row">
+                        <button class="gz-btn gz-pause-only" onclick="gearBegin()">RESTART</button>
+                        <button class="gz-btn" onclick="arcadeCloseGame()">QUIT</button>
+                    </div>
                 </div>
             </div>
         </div>

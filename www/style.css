@@ -3020,9 +3020,57 @@ button.sci-fi-btn.filter-opt.active {
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 }
-/* fullscreen: the Amazing Gear hides the top bar and uses the whole screen */
 .arcade-game-panel[data-game="amazinggear"] .arcade-panel-bar { display: none; }
-#gear-overlay { top: 0; }
+.arcade-game-panel[data-game="voidhunter"] #gz-hud,
+.arcade-game-panel[data-game="voidhunter"] #gear-pause-btn { display: none !important; }
+
+/* HUD */
+#gz-hud {
+    position: absolute;
+    left: 0; right: 0;
+    top: max(14px, env(safe-area-inset-top));
+    z-index: 15;
+    pointer-events: none;
+    text-align: center;
+    color: #fff;
+}
+.gz-score {
+    display: inline-block;
+    font-size: 54px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.45);
+}
+.gz-score.bump { animation: gz-bump 0.28s ease-out; }
+@keyframes gz-bump { 40% { transform: scale(1.22); } }
+.gz-zone { font-size: 10px; font-weight: 800; letter-spacing: 3px; opacity: 0.65; margin-top: 4px; }
+.gz-track { width: 110px; height: 4px; margin: 6px auto 0; border-radius: 9px; background: rgba(255,255,255,0.14); overflow: hidden; }
+.gz-track i { display: block; height: 100%; width: 0; border-radius: 9px; transition: width 0.3s ease; }
+.gz-gems {
+    position: absolute;
+    top: 0; right: 14px;
+    height: 42px;
+    display: flex; align-items: center; gap: 7px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 14px; font-weight: 800;
+}
+.gz-gems b { width: 9px; height: 9px; background: #67e8f9; transform: rotate(45deg); border-radius: 2px; }
+.gz-chips { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.gz-chip {
+    display: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 10px; font-weight: 900; letter-spacing: 1.5px;
+    background: #fde68a; color: #422006;
+}
+.gz-chip.show { display: block; animation: gz-bump 0.3s ease-out; }
+#gz-shield { background: #7dd3fc; color: #082f49; }
+#gz-magnet { background: #f0abfc; color: #4a044e; }
 .gear-pause-btn {
     position: absolute;
     top: max(14px, env(safe-area-inset-top));
@@ -3030,21 +3078,91 @@ button.sci-fi-btn.filter-opt.active {
     width: 42px; height: 42px;
     align-items: center; justify-content: center;
     z-index: 20;
-    color: var(--text-main);
-    background: rgba(15,23,42,0.55);
-    border: 1px solid rgba(56,189,248,0.4);
-    border-radius: 50%;
+    color: #fff;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
     padding: 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.gear-pause-btn:active { background: rgba(56,189,248,0.2); }
-.gear-exit-btn { margin-top: 0; border-color: rgba(148,163,184,0.35); color: var(--text-muted); text-shadow: none; box-shadow: none; }
-#gear-overlay-title {
-    font-size: 19px;
-    text-align: center;
+.gear-pause-btn:active { transform: scale(0.92); }
+
+/* Pause / results bottom sheet */
+.gz-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px 12px max(12px, env(safe-area-inset-bottom));
+    background: rgba(2,6,23,0);
+    transition: background 0.3s ease;
 }
-#gear-overlay-subtitle { text-align: center; }
+.gz-overlay.show { background: rgba(2,6,23,0.55); }
+.gz-sheet {
+    width: 100%;
+    max-width: 420px;
+    max-height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 20px 18px;
+    border-radius: 30px;
+    background: rgba(17,24,41,0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 -10px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    color: #fff;
+    text-align: center;
+    transform: translateY(110%);
+    transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.gz-overlay.show .gz-sheet { transform: translateY(0); }
+.gz-title { font-size: 12px; font-weight: 900; letter-spacing: 5px; color: #94a3b8; }
+.gz-final { font-size: 76px; font-weight: 900; line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+.gz-sub { font-size: 12px; font-weight: 700; color: #94a3b8; }
+.gz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gz-stats div, .gz-medal-card { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 12px 8px; }
+.gz-stats b { display: block; font-size: 22px; font-weight: 900; }
+.gz-stats span { font-size: 9px; font-weight: 800; letter-spacing: 2px; color: #94a3b8; }
+.gz-medal-card { padding: 12px 16px; text-align: left; }
+.gz-medal-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: #94a3b8; }
+.gz-medal-card .gz-track { width: 100%; height: 7px; margin-top: 9px; }
+.gz-medal-card .gz-track i { transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.gz-reward { font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #fbbf24; }
+.gz-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 16px;
+    font-size: 14px; font-weight: 900; letter-spacing: 2px;
+    color: #fff;
+    background: rgba(255,255,255,0.09);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease, opacity 0.2s;
+}
+.gz-btn:active { transform: scale(0.96); }
+.gz-btn.primary { background: #fff; color: #0b1220; }
+.gz-btn:disabled { opacity: 0.5; }
+.gz-row { display: flex; gap: 8px; }
+.gz-row .gz-btn { flex: 1; padding: 13px; font-size: 12px; }
+.gz-btn.toggle { color: #64748b; }
+.gz-btn.toggle.on { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+.gz-overlay[data-mode="paused"] .gz-over-only { display: none; }
+.gz-overlay[data-mode="over"] .gz-pause-only { display: none; }
+
+/* Lobby hero card */
+.arcade-game-card.gz-hero { grid-column: 1 / -1; }
+.gz-hero .arcade-card-preview { height: auto; aspect-ratio: 17 / 9; }
+.gz-hero .arcade-card-name { font-size: 18px; }
+.gz-hero .arcade-card-play-btn { padding: 12px 0; background: #fff; border-color: #fff; color: #0b1220; text-shadow: none; border-radius: 999px; }
+.gz-hero:active { transform: scale(0.98); }
+.gz-hero:active .arcade-card-play-btn { background: #e2e8f0; }
 
 /* --- Locked game card (Void Hunter) --- */
 .arcade-card-preview-wrap { position: relative; }
