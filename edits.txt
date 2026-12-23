@@ -1,0 +1,104 @@
+=== FILE: www/categories.js
+<<<<<<< SEARCH
+let formCat = null;
+=======
+let formCats = [];
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const cat = id => cats().find(c => c.id === id);
+=======
+const cat = id => cats().find(c => c.id === id);
+    const catsOf = q => { const ids = Array.isArray(q.categories) ? q.categories : [q.category]; return cats().filter(c => ids.includes(c.id)); };
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const c = cat(q.category);
+        if (f.mode === 'tagged') return !!c;
+=======
+const mine = catsOf(q), c = mine.length;
+        if (f.mode === 'tagged') return !!c;
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+return !!c && f.ids.includes(c.id);
+=======
+return mine.some(x => f.ids.includes(x.id));
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+questsOf(tab).filter(q => q.category === c.id).length
+=======
+questsOf(tab).filter(q => catsOf(q).some(x => x.id === c.id)).length
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const c = cat(q.category);
+            if (c && !f.group) {
+=======
+for (const c of f.group ? [] : catsOf(q)) {
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+tag.style.color = c.color;
+=======
+tag.style.color = c.color;
+                tag.style.marginRight = '4px';
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const items = shown.filter(([, q]) => c.id ? q.category === c.id : !cat(q.category));
+=======
+const items = shown.filter(([, q]) => {
+                const mine = catsOf(q), main = (f.mode === 'pick' && mine.find(x => f.ids.includes(x.id))) || mine[0];
+                return (main ? main.id : 0) === c.id;
+            });
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+<label>Category</label>
+=======
+<label>Categories</label>
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+${cat(formCat) ? '' : 'on'}
+=======
+${formCats.some(cat) ? '' : 'on'}
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+${formCat === c.id ? 'on' : ''}
+=======
+${formCats.includes(c.id) ? 'on' : ''}
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+_snap() + '|' + formCat;
+=======
+_snap() + '|' + [...formCats].sort();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+formCat = f.mode === 'pick' && f.ids.length === 1 ? f.ids[0] : null;
+=======
+formCats = f.mode === 'pick' && f.ids.length === 1 ? [f.ids[0]] : [];
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+formCat = q && cat(q.category) ? q.category : null;
+=======
+formCats = q ? catsOf(q).map(c => c.id) : [];
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+if (q) { q.category = formCat; saveGameState(); renderQuests(); }
+=======
+if (q) { q.categories = cats().filter(c => formCats.includes(c.id)).map(c => c.id); q.category = q.categories[0] ?? null; saveGameState(); renderQuests(); }
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+systemState.quests.filter(q => q.category === c.id).length
+=======
+systemState.quests.filter(q => catsOf(q).some(x => x.id === c.id)).length
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+else if (k === 'form') { formCat = n || null; drawForm(); }
+=======
+else if (k === 'form') { formCats = !n ? [] : formCats.includes(n) ? formCats.filter(x => x !== n) : [...formCats, n]; drawForm(); }
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+formCat = d.id; drawForm();
+=======
+formCats = [...formCats, d.id]; drawForm();
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+systemState.quests.forEach(q => { if (q.category === n) q.category = null; });
+=======
+systemState.quests.forEach(q => { if (q.categories) q.categories = q.categories.filter(x => x !== n); if (q.category === n) q.category = q.categories?.[0] ?? null; });
+>>>>>>> REPLACE
