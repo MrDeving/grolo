@@ -3783,7 +3783,8 @@ function renderChecklistEditor() {
             <input type="text" placeholder="Checklist item..." value="${item.text.replace(/"/g, '&quot;')}"
                 oninput="tempChecklist[${i}].text = this.value"
                 enterkeyhint="enter"
-                onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }
+                    else if (event.key === 'Backspace' && !this.value) { event.preventDefault(); removeChecklistItem(${i}); const prev = document.querySelectorAll('#checklist-items input')[${Math.max(i - 1, 0)}]; if (prev) { prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); } }"
                 onfocus="setTimeout(() => this.scrollIntoView({behavior:'smooth',block:'center'}), 300)">
             <button class="checklist-item-remove" onclick="removeChecklistItem(${i})">×</button>
         `;
