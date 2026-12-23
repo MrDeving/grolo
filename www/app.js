@@ -353,6 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const handlePhoneBackButton = () => {
         const modals = [
             { id: 'achievements-sheet-overlay', close: () => { const s=document.getElementById('achievements-sheet'); if(s) s.style.transform='translateY(100%)'; setTimeout(()=>{ const o=document.getElementById('achievements-sheet-overlay'); if(o) o.style.display='none'; },350); } },
+            { id: 'cat-sheet',                 close: () => closeCategorySheet() },
             { id: 'add-quest-modal',           close: () => requestCloseQuestModal() },
             { id: 'filter-modal',              close: () => closeFilterModal() },
             { id: 'confirm-delete-modal',      close: () => cancelDeleteQuest() },
