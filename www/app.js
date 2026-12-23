@@ -3750,8 +3750,9 @@ function updateScheduleSummary() {
 
 let tempChecklist = []; // [{text, done}]
 
-function addChecklistItem(text = '') {
-    tempChecklist.push({ text, done: false });
+function addChecklistItem(text = '', at = tempChecklist.length) {
+    queueMicrotask(() => document.querySelectorAll('#checklist-items input')[at]?.focus());
+    tempChecklist.splice(at, 0, { text, done: false });
     renderChecklistEditor();
 }
 
@@ -3781,6 +3782,8 @@ function renderChecklistEditor() {
             </div>
             <input type="text" placeholder="Checklist item..." value="${item.text.replace(/"/g, '&quot;')}"
                 oninput="tempChecklist[${i}].text = this.value"
+                enterkeyhint="enter"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }"
                 onfocus="setTimeout(() => this.scrollIntoView({behavior:'smooth',block:'center'}), 300)">
             <button class="checklist-item-remove" onclick="removeChecklistItem(${i})">×</button>
         `;
