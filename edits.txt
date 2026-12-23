@@ -1,0 +1,11 @@
+=== FILE: www/index.html
+<<<<<<< SEARCH
+<link rel="stylesheet" href="popups.css">
+=======
+>>>>>>> REPLACE
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    if (!gold) return;
+=======
+    if (!red && !gold) return;
+>>>>>>> REPLACE
