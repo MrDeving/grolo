@@ -22,6 +22,8 @@
     let formCats = [];        // category picked in the quest form
     let sheet = null;          // open bottom sheet
     let query = '';
+    let style = store.get('catStyle', 'row');   // 'row' = top row, 'side' = edge handles + vertical panel
+    let sideAt = null;                          // 'left' / 'right' while the side panel is open
 
     const ico = (n, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(ICONS[n] || ICONS.tag)[2]}</svg>`;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -105,6 +107,26 @@
 .cat-ic.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
 .cat-ih{grid-column:1/-1;font-size:10px;letter-spacing:2px;opacity:.6;padding-top:6px;text-transform:uppercase}
 .cat-pick{display:flex;flex-wrap:wrap;gap:8px;color:var(--t-text,#f1f7fb)}
+.cat-handle{position:fixed;bottom:calc(110px + env(safe-area-inset-bottom,0px));width:18px;height:92px;padding:0;border:0;background:none;z-index:90;display:none;-webkit-tap-highlight-color:transparent}
+.cat-handle::after{content:'';position:absolute;top:0;bottom:0;width:5px;background:var(--accent,#38bdf8);opacity:.4}
+.cat-handle.left{left:0}
+.cat-handle.right{right:0}
+.cat-handle.left::after{left:0;border-radius:0 8px 8px 0}
+.cat-handle.right::after{right:0;border-radius:8px 0 0 8px}
+.cat-handle.on::after{width:7px;opacity:1;box-shadow:0 0 10px var(--accent,#38bdf8)}
+#cat-side{position:fixed;inset:0;z-index:3400;display:flex;align-items:flex-end;background:rgba(2,6,23,.45);color:var(--t-text,#f1f7fb)}
+#cat-side.left{justify-content:flex-start}
+#cat-side.right{justify-content:flex-end}
+.cat-side-box{width:200px;max-width:72vw;max-height:70vh;margin-bottom:calc(90px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--t-sheet,#040b18);border:1px solid var(--accent-edge,rgba(56,189,248,.3))}
+#cat-side.left .cat-side-box{border-left:0;border-radius:0 18px 18px 0;animation:catInL .2s ease-out}
+#cat-side.right .cat-side-box{border-right:0;border-radius:18px 0 0 18px;animation:catInR .2s ease-out}
+#cat-side.still .cat-side-box{animation:none}
+.cat-side-list{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:none}
+.cat-side-box .cat-chip{width:100%;height:40px;flex-shrink:0;justify-content:flex-start;gap:8px;border-radius:12px}
+.cat-side-box .cat-chip span{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cat-side-box .cat-sep{width:100%;height:1px}
+@keyframes catInL{from{transform:translateX(-100%)}}
+@keyframes catInR{from{transform:translateX(100%)}}
 `;
     const styleEl = document.createElement('style'); styleEl.textContent = css; document.head.appendChild(styleEl);
 
@@ -124,6 +146,60 @@
         return `${modes}<span class="cat-sep"></span>${list}<span class="cat-sep"></span>
             <button class="cat-chip icon ${f.group ? 'on' : ''}" data-cat="group" aria-label="Group by category">${ico('group', 15)}</button>
             <button class="cat-chip icon" data-cat="manage" aria-label="Edit categories">${ico('settings-2', 15)}</button>`;
+    }
+
+    /* ---------- side chooser: edge handles + vertical panel ---------- */
+    const activeTab = () => currentActiveTab === 'quests' ? 'quests' : 'home';
+
+    function drawHandles() {
+        const onList = Object.values(VIEWS).some(([id]) => document.getElementById(id)?.classList.contains('active'));
+        ['left', 'right'].forEach(at => {
+            let h = document.querySelector('.cat-handle.' + at);
+            if (!h) {
+                h = document.createElement('button');
+                h.className = 'cat-handle ' + at;
+                h.dataset.cat = 'side:' + at;
+                h.setAttribute('aria-label', 'Categories');
+                document.body.appendChild(h);
+            }
+            h.style.display = style === 'side' && onList ? 'block' : 'none';
+            h.classList.toggle('on', F[activeTab()].mode !== 'all');
+        });
+    }
+
+    function sideHTML(tab) {
+        const f = F[tab], quests = questsOf(tab);
+        const item = (cmd, icon, label, on, count = '', extra = '') =>
+            `<button class="cat-chip ${on ? 'on' : ''}" data-cat="${cmd}" ${extra}>${ico(icon, 16)}<span>${esc(label)}</span><b>${count}</b></button>`;
+        const modes = MODES.map(([m, label, i]) => item('mode:' + m, i, label, f.mode === m)).join('');
+        const list = cats().map(c => item('pick:' + c.id, c.icon, c.name, f.mode === 'pick' && f.ids.includes(c.id),
+            quests.filter(q => catsOf(q).some(x => x.id === c.id)).length, `style="--c:${c.color}" data-hold="${c.id}"`)).join('');
+        return `<div class="cat-side-list">${modes}<span class="cat-sep"></span>${list}</div><span class="cat-sep"></span>
+            ${item('group', 'group', 'Group', f.group)}${item('manage', 'settings-2', 'Edit categories', false)}`;
+    }
+
+    function drawSide() {
+        let el = document.getElementById('cat-side');
+        if (!sideAt) { if (el) el.remove(); return; }
+        const still = !!el;
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'cat-side';
+            // scrolling the panel must not switch tabs
+            el.addEventListener('touchend', e => e.stopPropagation(), { passive: true });
+            document.body.appendChild(el);
+        }
+        el.className = sideAt + (still ? ' still' : '');
+        const scroll = el.querySelector('.cat-side-list')?.scrollTop || 0;
+        el.innerHTML = `<div class="cat-side-box">${sideHTML(activeTab())}</div>`;
+        el.querySelector('.cat-side-list').scrollTop = scroll;
+    }
+    window.closeCategorySide = () => { sideAt = null; drawSide(); };
+
+    // label of the toggle button in Settings
+    function drawStyleButton() {
+        const b = document.getElementById('cat-style-btn');
+        if (b) b.textContent = style === 'side' ? 'STYLE: SIDE PANEL (VERTICAL)' : 'STYLE: TOP ROW (HORIZONTAL)';
     }
 
     function drawChrome(tab) {
@@ -149,7 +225,8 @@
             rail.addEventListener('touchend', e => e.stopPropagation(), { passive: true });
         }
         const x = rail.scrollLeft;
-        rail.style.display = railOpen ? 'flex' : 'none';
+        btn.style.display = style === 'side' ? 'none' : '';
+        rail.style.display = railOpen && style !== 'side' ? 'flex' : 'none';
         rail.innerHTML = railHTML(tab);
         rail.scrollLeft = x;
     }
@@ -205,7 +282,7 @@
     const _render = window.renderQuests;
     window.renderQuests = function (...args) {
         const r = _render.apply(this, args);
-        try { Object.keys(VIEWS).forEach(tab => { drawChrome(tab); drawList(tab); }); }
+        try { Object.keys(VIEWS).forEach(tab => { drawChrome(tab); drawList(tab); }); drawHandles(); drawSide(); drawStyleButton(); }
         catch (e) { console.warn('categories', e); }
         return r;
     };
@@ -357,6 +434,8 @@
         const refilter = () => { saveFilter(tab); renderQuests(); };
 
         if (k === 'rail') { railOpen = !railOpen; store.set('catRail', railOpen); tap(); renderQuests(); }
+        else if (k === 'side') { tap(); sideAt = v; drawSide(); }
+        else if (k === 'style') { style = style === 'side' ? 'row' : 'side'; store.set('catStyle', style); tap(); renderQuests(); }
         else if (k === 'mode') { f.mode = v; f.ids = []; refilter(); }
         else if (k === 'pick') {
             const ids = f.mode === 'pick' ? f.ids : [];
@@ -412,6 +491,7 @@
     document.addEventListener('click', e => {
         if (held) { held = false; e.stopPropagation(); return; }
         if (e.target.id === 'cat-sheet') { window.closeCategorySheet(); return; }
+        if (e.target.id === 'cat-side') { window.closeCategorySide(); return; }
         const el = e.target.closest('[data-cat]');
         if (el) { e.preventDefault(); act(el.dataset.cat); }
     }, true);
@@ -430,6 +510,12 @@
         if (t.id === 'cat-name') sheet.draft.name = t.value;
         else if (t.id === 'cat-search') { query = t.value; document.getElementById('cat-grid').innerHTML = iconGrid(); }
         else if (t.dataset.hsv) { sheet.hsv[t.dataset.hsv] = Number(t.value); sheet.draft.color = hsvToHex(sheet.hsv); paint(); }
+    });
+
+    // show the handles only on the two quest tabs
+    Object.values(VIEWS).forEach(([id]) => {
+        const view = document.getElementById(id);
+        if (view) new MutationObserver(drawHandles).observe(view, { attributes: true, attributeFilter: ['class'] });
     });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => renderQuests());

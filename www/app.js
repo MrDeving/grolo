@@ -354,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const modals = [
             { id: 'achievements-sheet-overlay', close: () => { const s=document.getElementById('achievements-sheet'); if(s) s.style.transform='translateY(100%)'; setTimeout(()=>{ const o=document.getElementById('achievements-sheet-overlay'); if(o) o.style.display='none'; },350); } },
             { id: 'cat-sheet',                 close: () => closeCategorySheet() },
+            { id: 'cat-side',                  close: () => closeCategorySide() },
             { id: 'add-quest-modal',           close: () => requestCloseQuestModal() },
             { id: 'filter-modal',              close: () => closeFilterModal() },
             { id: 'confirm-delete-modal',      close: () => cancelDeleteQuest() },
@@ -4557,7 +4558,7 @@ function loadGameState() {
 }
 
 // 7. Export Data (Direct Native File System Save)
-const SETTING_KEYS = ['ariseTheme', 'ariseWidgetTheme', 'ariseDesign', 'cardTheme', 'catFilter_home', 'catFilter_quests', 'catRail',
+const SETTING_KEYS = ['ariseTheme', 'ariseWidgetTheme', 'ariseDesign', 'cardTheme', 'catFilter_home', 'catFilter_quests', 'catRail', 'catStyle',
     'filter_home', 'filter_quests', 'hudStats', 'nextUpBanner', 'nextUpMode', 'reminderCountdown', 'reminderMode', 'snoozeMins',
     'sortSoonest', 'resetTime', 'amazingGearBest', 'arcadeBestScore'];
 function collectSettings() {
