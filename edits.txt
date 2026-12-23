@@ -1,0 +1,52 @@
+=== FILE: www/index.html
+<<<<<<< SEARCH
+<link rel="stylesheet" href="style.css">
+=======
+<link rel="stylesheet" href="style.css">
+    <style>body.hud-stats-off .hud-divider, body.hud-stats-off .hud-bottom { display: none; }</style>
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+<!-- Next Up Banner -->
+=======
+<!-- Profile Card EXP + Reset -->
+                <div class="data-management-card" style="flex-direction:column;gap:10px;">
+                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">PROFILE CARD EXP + RESET TIMER</div>
+                    <div style="display:flex;gap:8px;">
+                        <button id="hudstats-on" class="sci-fi-btn" style="flex:1;" onclick="setHudStats(true)">ON</button>
+                        <button id="hudstats-off" class="sci-fi-btn outline" style="flex:1;" onclick="setHudStats(false)">OFF</button>
+                    </div>
+                </div>
+                <!-- Next Up Banner -->
+>>>>>>> REPLACE
+=== FILE: www/app.js
+<<<<<<< SEARCH
+function setNextUp(on) {
+=======
+function getHudStatsEnabled() {
+    try { return localStorage.getItem('hudStats') !== 'off'; } catch (e) { return true; }
+}
+function updateHudStatsUI() {
+    const on = getHudStatsEnabled();
+    document.getElementById('hudstats-on')?.classList.toggle('outline', !on);
+    document.getElementById('hudstats-off')?.classList.toggle('outline', on);
+    syncHeaderHeight();
+}
+function setHudStats(on) {
+    try { localStorage.setItem('hudStats', on ? 'on' : 'off'); } catch (e) {}
+    updateHudStatsUI();
+}
+document.addEventListener('DOMContentLoaded', updateHudStatsUI);
+if (document.readyState !== 'loading') updateHudStatsUI();
+
+function setNextUp(on) {
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+const h = 180 + ((ban && ban.offsetHeight) ? Math.ceil(ban.offsetHeight) + 8 : 0);
+=======
+const off = !getHudStatsEnabled();
+        document.body.classList.remove('hud-stats-off');
+        const bottom = card && card.querySelector('.hud-bottom');
+        const cut = off ? ((bottom && bottom.offsetHeight) || 40) + 17 : 0;
+        document.body.classList.toggle('hud-stats-off', off);
+        const h = 180 - cut + ((ban && ban.offsetHeight) ? Math.ceil(ban.offsetHeight) + 8 : 0);
+>>>>>>> REPLACE
