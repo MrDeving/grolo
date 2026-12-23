@@ -1,0 +1,127 @@
+=== FILE: www/popups.css
+<<<<<<< SEARCH
+=======
+/* Island-style blue + red popups (gold / achievement / welcome-back untouched) */
+.sl-modal-overlay:has(> .sl-system-box:not(.border-gold):not(.border-ach):not(.wb-box)) {
+    align-items: flex-start;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+.sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) {
+    width: 92%;
+    max-width: 390px;
+    padding: 18px 16px 16px;
+    gap: 14px;
+    border-radius: 30px;
+    background: linear-gradient(rgba(var(--pop), 0.07), rgba(var(--pop), 0.07)), #0a1828 !important;
+    border: 1px solid rgba(var(--pop), 0.28);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box))::before,
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) :is(.holo-corner, .holo-ring) {
+    display: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-header-container {
+    flex-direction: row;
+    gap: 12px;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    transform: none;
+    background: rgba(var(--pop), 0.15);
+    box-shadow: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-icon svg {
+    transform: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-box-header {
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    letter-spacing: 2px;
+    font-size: 16px;
+    text-shadow: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-box-header::before,
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-box-header::after,
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-body-text::before {
+    display: none;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-body-text {
+    padding: 0 2px;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-btn-row {
+    gap: 8px;
+    margin-top: 0;
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-btn-new {
+    max-width: none;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    transition: transform 0.35s cubic-bezier(.34, 1.8, .64, 1);
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-btn-new.sl-btn-cancel {
+    background: rgba(255, 255, 255, 0.07);
+}
+.sl-modal-overlay .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-btn-new:active {
+    transform: scale(0.92);
+    transition-duration: 0.08s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) {
+        animation: islandIn 0.72s cubic-bezier(.22, 1, .36, 1) backwards !important;
+    }
+    .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)).hiding {
+        animation: islandOut 0.3s cubic-bezier(.4, 0, .8, .4) forwards !important;
+    }
+    .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) :is(.sl-header-container, .sl-body-text, .sl-btn-row) {
+        animation: islandRise 0.42s cubic-bezier(.34, 1.56, .64, 1) 0.36s backwards !important;
+    }
+    .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-body-text {
+        animation-delay: 0.43s !important;
+    }
+    .sl-system-box.sl-system-box.sl-system-box:where(:not(.border-gold):not(.border-ach):not(.wb-box)) .sl-btn-row {
+        animation-delay: 0.5s !important;
+    }
+}
+
+@keyframes islandIn {
+    0% { transform: translateY(-110px); clip-path: inset(0 calc(50% - 75px) calc(100% - 44px) calc(50% - 75px) round 22px); }
+    35% { transform: translateY(0); clip-path: inset(0 calc(50% - 75px) calc(100% - 44px) calc(50% - 75px) round 22px); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+    80% { transform: scale(1.02); }
+    100% { transform: none; clip-path: inset(0 0 0 0 round 30px); }
+}
+@keyframes islandOut {
+    from { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 30px); }
+    to { opacity: 0; transform: translateY(-40px); clip-path: inset(0 calc(50% - 75px) calc(100% - 44px) calc(50% - 75px) round 22px); }
+}
+@keyframes islandRise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+>>>>>>> REPLACE
+=== FILE: www/index.html
+<<<<<<< SEARCH
+<link rel="stylesheet" href="style.css">
+=======
+<link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="popups.css">
+>>>>>>> REPLACE
+=== FILE: www/app.js
+<<<<<<< SEARCH
+    if (!red && !gold) return;
+=======
+    if (!gold) return;
+>>>>>>> REPLACE
