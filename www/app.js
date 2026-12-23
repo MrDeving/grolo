@@ -4557,8 +4557,29 @@ function loadGameState() {
 }
 
 // 7. Export Data (Direct Native File System Save)
+const SETTING_KEYS = ['ariseTheme', 'ariseWidgetTheme', 'ariseDesign', 'cardTheme', 'catFilter_home', 'catFilter_quests', 'catRail',
+    'filter_home', 'filter_quests', 'hudStats', 'nextUpBanner', 'nextUpMode', 'reminderCountdown', 'reminderMode', 'snoozeMins',
+    'sortSoonest', 'resetTime', 'amazingGearBest', 'arcadeBestScore'];
+function collectSettings() {
+    const out = {};
+    SETTING_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) out[k] = v; });
+    return out;
+}
+function restartWithSettings(settings) {
+    if (!settings) return;
+    const write = () => SETTING_KEYS.forEach(k => {
+        try { k in settings ? localStorage.setItem(k, settings[k]) : localStorage.removeItem(k); } catch (e) {}
+    });
+    write();
+    // the theme saves itself while the page closes, so write ours again after it
+    window.addEventListener('pagehide', write);
+    document.addEventListener('visibilitychange', write);
+    location.reload();
+}
+
 async function exportData() {
     const masterSave = {
+        settings: collectSettings(),
         _v: 1,
         system: systemState,
         hunterName: localStorage.getItem('hunterName') || '',
@@ -4630,7 +4651,7 @@ function importData(event) {
             // NEW: Automatically switch them out of "Setup Mode" and into the Dashboard
             toggleProfileMode('dashboard');
             
-            sysAlert("All data restored successfully!", { title: 'IMPORT COMPLETE', icon: 'check', color: 'blue' });
+            sysAlert("All data restored successfully!", { title: 'IMPORT COMPLETE', icon: 'check', color: 'blue' }).then(() => restartWithSettings(loadedData.settings));
         } catch (error) {
             sysAlert("Corrupt save file. Could not restore.", { title: 'SYSTEM ERROR', icon: 'error', color: 'red' });
         }
@@ -4828,6 +4849,7 @@ async function cloudUpload() {
 
         const stamp = Date.now();
         const body = JSON.stringify({ updated: stamp, data: {
+            settings: collectSettings(),
             _v: 1,
             system: systemState,
             hunterName: localStorage.getItem('hunterName') || '',
@@ -4902,7 +4924,7 @@ async function cloudLoad() {
         toggleProfileMode('dashboard');
         _sfx('success');
         try { localStorage.setItem('syncLastSync', String(remote.updated || Date.now())); } catch (e) {}
-        sysAlert("Your online data was loaded successfully.\nUploaded on " + when + ".", { title: 'DATA LOADED', icon: 'check', color: 'blue' });
+        sysAlert("Your online data was loaded successfully.\nUploaded on " + when + ".", { title: 'DATA LOADED', icon: 'check', color: 'blue' }).then(() => restartWithSettings(loadedData.settings));
     } catch (err) {
         sysAlert("The online data was corrupted. Could not load.", { title: 'SYSTEM ERROR', icon: 'error', color: 'red' });
     }
@@ -4946,6 +4968,7 @@ function reloadSaveFile() {
             renderEventList();
             
             // Quick visual flash to confirm it worked
+            restartWithSettings(loadedData.settings);
             const btn = document.querySelector('.reload-profile-btn');
             if (btn) {
                 btn.style.color = 'var(--neon-green)';
