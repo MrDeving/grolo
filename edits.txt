@@ -1,0 +1,19 @@
+=== FILE: www/app.js
+<<<<<<< SEARCH
+function addChecklistItem(text = '') {
+=======
+function addChecklistItem(text = '', at = tempChecklist.length) {
+    queueMicrotask(() => document.querySelectorAll('#checklist-items input')[at]?.focus());
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+tempChecklist.push({ text, done: false });
+=======
+tempChecklist.splice(at, 0, { text, done: false });
+>>>>>>> REPLACE
+<<<<<<< SEARCH
+oninput="tempChecklist[${i}].text = this.value"
+=======
+oninput="tempChecklist[${i}].text = this.value"
+                enterkeyhint="enter"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); if (this.value.trim()) addChecklistItem('', ${i + 1}); }"
+>>>>>>> REPLACE
