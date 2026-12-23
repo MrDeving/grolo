@@ -3010,6 +3010,7 @@ button.sci-fi-btn.filter-opt.active {
 
 /* --- THE AMAZING GEAR --- */
 #gear-canvas {
+    background: #fff;
     flex: 1 1 0;
     min-height: 0;
     width: 100%;
@@ -3027,61 +3028,27 @@ button.sci-fi-btn.filter-opt.active {
 /* HUD */
 #gz-hud {
     position: absolute;
-    left: 0; right: 0;
+    right: 18px;
     top: max(14px, env(safe-area-inset-top));
     z-index: 15;
     pointer-events: none;
-    text-align: center;
-    color: #fff;
+    text-align: right;
+    color: #0a0a0a;
 }
-.gz-score {
-    display: inline-block;
-    font-size: 54px;
-    font-weight: 900;
-    line-height: 1;
-    letter-spacing: -2px;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 4px 20px rgba(0,0,0,0.45);
-}
-.gz-score.bump { animation: gz-bump 0.28s ease-out; }
-@keyframes gz-bump { 40% { transform: scale(1.22); } }
-.gz-zone { font-size: 10px; font-weight: 800; letter-spacing: 3px; opacity: 0.65; margin-top: 4px; }
-.gz-track { width: 110px; height: 4px; margin: 6px auto 0; border-radius: 9px; background: rgba(255,255,255,0.14); overflow: hidden; }
-.gz-track i { display: block; height: 100%; width: 0; border-radius: 9px; transition: width 0.3s ease; }
-.gz-gems {
-    position: absolute;
-    top: 0; right: 14px;
-    height: 42px;
-    display: flex; align-items: center; gap: 7px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.09);
-    border: 1px solid rgba(255,255,255,0.14);
-    font-size: 14px; font-weight: 800;
-}
-.gz-gems b { width: 9px; height: 9px; background: #67e8f9; transform: rotate(45deg); border-radius: 2px; }
-.gz-chips { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
-.gz-chip {
-    display: none;
-    padding: 5px 11px;
-    border-radius: 999px;
-    font-size: 10px; font-weight: 900; letter-spacing: 1.5px;
-    background: #fde68a; color: #422006;
-}
-.gz-chip.show { display: block; animation: gz-bump 0.3s ease-out; }
-#gz-shield { background: #7dd3fc; color: #082f49; }
-#gz-magnet { background: #f0abfc; color: #4a044e; }
+.gz-score { font-size: 48px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.gz-chip { display: none; margin-top: 6px; font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #d97706; }
+.gz-chip.show { display: block; }
 .gear-pause-btn {
     position: absolute;
     top: max(14px, env(safe-area-inset-top));
-    left: 14px;
+    left: 16px;
     width: 42px; height: 42px;
     align-items: center; justify-content: center;
     z-index: 20;
-    color: #fff;
-    background: rgba(255,255,255,0.09);
-    border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 14px;
+    color: #0a0a0a;
+    background: #fff;
+    border: 2px solid #0a0a0a;
+    border-radius: 50%;
     padding: 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -3100,7 +3067,7 @@ button.sci-fi-btn.filter-opt.active {
     background: rgba(2,6,23,0);
     transition: background 0.3s ease;
 }
-.gz-overlay.show { background: rgba(2,6,23,0.55); }
+.gz-overlay.show { background: rgba(15,23,42,0.28); }
 .gz-sheet {
     width: 100%;
     max-width: 420px;
@@ -3112,12 +3079,10 @@ button.sci-fi-btn.filter-opt.active {
     gap: 12px;
     padding: 24px 20px 18px;
     border-radius: 30px;
-    background: rgba(17,24,41,0.92);
-    border: 1px solid rgba(255,255,255,0.12);
-    box-shadow: 0 -10px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    color: #fff;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 -10px 50px rgba(15,23,42,0.18);
+    color: #0a0a0a;
     text-align: center;
     transform: translateY(110%);
     transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1);
@@ -3125,34 +3090,34 @@ button.sci-fi-btn.filter-opt.active {
 .gz-overlay.show .gz-sheet { transform: translateY(0); }
 .gz-title { font-size: 12px; font-weight: 900; letter-spacing: 5px; color: #94a3b8; }
 .gz-final { font-size: 76px; font-weight: 900; line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
-.gz-sub { font-size: 12px; font-weight: 700; color: #94a3b8; }
+.gz-sub { font-size: 12px; font-weight: 700; color: #6b7280; }
 .gz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.gz-stats div, .gz-medal-card { background: rgba(255,255,255,0.06); border-radius: 16px; padding: 12px 8px; }
+.gz-stats div, .gz-medal-card { background: #f3f4f6; border-radius: 16px; padding: 12px 8px; }
 .gz-stats b { display: block; font-size: 22px; font-weight: 900; }
 .gz-stats span { font-size: 9px; font-weight: 800; letter-spacing: 2px; color: #94a3b8; }
 .gz-medal-card { padding: 12px 16px; text-align: left; }
 .gz-medal-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: #94a3b8; }
 .gz-medal-card .gz-track { width: 100%; height: 7px; margin-top: 9px; }
 .gz-medal-card .gz-track i { transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.gz-reward { font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #fbbf24; }
 .gz-btn {
     border: 0;
     border-radius: 999px;
     padding: 16px;
     font-size: 14px; font-weight: 900; letter-spacing: 2px;
-    color: #fff;
-    background: rgba(255,255,255,0.09);
+    color: #0a0a0a;
+    background: #f3f4f6;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.12s ease, opacity 0.2s;
 }
 .gz-btn:active { transform: scale(0.96); }
-.gz-btn.primary { background: #fff; color: #0b1220; }
+.gz-btn.primary { background: #0a0a0a; color: #fff; }
+.gz-medal-card .gz-track { background: #e5e7eb; }
 .gz-btn:disabled { opacity: 0.5; }
 .gz-row { display: flex; gap: 8px; }
 .gz-row .gz-btn { flex: 1; padding: 13px; font-size: 12px; }
-.gz-btn.toggle { color: #64748b; }
-.gz-btn.toggle.on { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+.gz-btn.toggle { color: #9ca3af; }
+.gz-btn.toggle.on { color: #0a0a0a; box-shadow: inset 0 0 0 2px #0a0a0a; }
 .gz-overlay[data-mode="paused"] .gz-over-only { display: none; }
 .gz-overlay[data-mode="over"] .gz-pause-only { display: none; }
 

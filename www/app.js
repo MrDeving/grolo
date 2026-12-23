@@ -194,8 +194,7 @@ let systemState = {
     events: [],
     dailyBonus: null,           // { stat, multiplier, date }
     dailyBonusClaimed: false,   // true after reward given
-    checklistOpen: {},          // { [questId]: 0 or 1 }
-energyCores: 0              // Arcade currency earned from completing tasks
+    checklistOpen: {}           // { [questId]: 0 or 1 }
 };
 
 // Track filters separately for home (Dailies) and quests
@@ -1718,13 +1717,6 @@ function toggleQuest(id) {
         systemState.todayXp += _earnedXp;
         systemState.totalXp += _earnedXp;
 
-        // Award Energy Cores based on difficulty
-        const _coreMap = { trivial: 2, easy: 5, medium: 10, hard: 18 };
-        const _coresEarned = _coreMap[quest.difficulty] || 5;
-        if (!systemState.energyCores) systemState.energyCores = 0;
-        systemState.energyCores += _coresEarned;
-        arcadeUpdateCoresDisplay();
-
         // --- STREAK LOGIC: The Trigger ---
         const isDaily = quest.type === 'daily' || !quest.type;
 
@@ -1789,12 +1781,6 @@ function toggleQuest(id) {
         systemState.todayXp -= _undoXp;
         systemState.totalXp -= _undoXp;
 
-        // Refund cores on uncheck
-        const _undoCoreMap = { trivial: 2, easy: 5, medium: 10, hard: 18 };
-        const _coresToRefund = _undoCoreMap[quest.difficulty] || 5;
-        systemState.energyCores = Math.max(0, (systemState.energyCores || 0) - _coresToRefund);
-        arcadeUpdateCoresDisplay();
-        
         // Safeguard to ensure XP never drops below 0
         if (systemState.todayXp < 0) systemState.todayXp = 0;
         if (systemState.totalXp < 0) systemState.totalXp = 0;
@@ -5603,8 +5589,6 @@ const ARCADE = {
     canvas: null, ctx: null,
     W: 0, H: 0,
     score: 0, bestScore: 0,
-    cores: 0,           // cores earned THIS run (trickle)
-    coreTimer: 0,       // frames since last trickle
     player: null,
     bullets: [], enemies: [], particles: [], stars: [],
     enemyTimer: 0, enemyInterval: 90,
@@ -5615,17 +5599,12 @@ const ARCADE = {
     fireTimer: 0,
 };
 
-function arcadeUpdateCoresDisplay() {
-    const el = document.getElementById('arcade-cores-display');
-    if (el) el.innerHTML = (systemState.energyCores || 0) + ' ' + SLI.i('bolt');
-}
 
 function arcadeInit() {
     ARCADE.canvas = document.getElementById('game-canvas');
     if (!ARCADE.canvas) return;
     ARCADE.ctx = ARCADE.canvas.getContext('2d');
     arcadeResize();
-    arcadeUpdateCoresDisplay();
     ARCADE.bestScore = parseInt(localStorage.getItem('arcadeBestScore') || '0');
     const _bestEl = document.getElementById('arcade-best-score');
     if (_bestEl) _bestEl.textContent = ARCADE.bestScore;
@@ -5669,8 +5648,6 @@ function arcadeStartGame() {
     setTimeout(() => { overlay.style.display = 'none'; }, 300);
 
     ARCADE.score = 0;
-    ARCADE.cores = 0;
-    ARCADE.coreTimer = 0;
     ARCADE.frame = 0;
     ARCADE.bullets = [];
     ARCADE.enemies = [];
@@ -5820,13 +5797,6 @@ function arcadeUpdate() {
         p.opacity = p.life / p.maxLife;
     });
 
-    // Core trickle — 1 core every ~10 seconds of play
-    A.coreTimer++;
-    if (A.coreTimer >= 600) {
-        A.coreTimer = 0;
-        A.cores += 1;
-    }
-
     // Score display
     const scoreEl = document.querySelector('.arcade-hud-center');
     if (scoreEl) scoreEl.innerHTML = `<span class="arcade-title-text">SCORE: ${A.score}</span>`;
@@ -5851,8 +5821,6 @@ function arcadeGameOver() {
     cancelAnimationFrame(_arcadeLoop);
 
     const A = ARCADE;
-    const earned = A.cores;
-
     // Save best score
     if (A.score > A.bestScore) {
         A.bestScore = A.score;
@@ -5861,11 +5829,7 @@ function arcadeGameOver() {
         if (_bestEl) _bestEl.textContent = A.bestScore;
     }
 
-    // Deposit trickle cores into main wallet
-    if (!systemState.energyCores) systemState.energyCores = 0;
-    systemState.energyCores += earned;
     saveGameState();
-    arcadeUpdateCoresDisplay();
 
     // Show overlay
     const overlay = document.getElementById('game-overlay');
@@ -5873,16 +5837,12 @@ function arcadeGameOver() {
     const sub      = document.getElementById('overlay-subtitle');
     const scoreRow = document.getElementById('overlay-score-row');
     const finalSc  = document.getElementById('overlay-final-score');
-    const rewardRow= document.getElementById('overlay-reward-row');
-    const rewardTx = document.getElementById('overlay-reward-text');
     const btn      = document.getElementById('overlay-btn');
 
     title.textContent = 'GAME OVER';
     sub.innerHTML     = A.score > A.bestScore ? SLI.i('star') + ' NEW BEST' : 'MISSION FAILED';
     finalSc.textContent = A.score;
     scoreRow.style.display = 'flex';
-    rewardRow.style.display = earned > 0 ? 'flex' : 'none';
-    rewardTx.innerHTML = `+${earned} ${SLI.i('bolt')} CORES EARNED`;
     btn.textContent = 'RETRY';
 
     overlay.style.display = 'flex';
@@ -6030,19 +5990,12 @@ function arcadeDraw() {
     ctx.font = '700 11px Rajdhani, sans-serif';
     ctx.letterSpacing = '2px';
     ctx.textAlign = 'left';
-    ctx.save();
-    ctx.translate(12, A.H - 25); ctx.scale(0.5, 0.5);
-    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 3; ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D(SLI.paths.bolt));
-    ctx.restore();
-    ctx.fillText(String((systemState.energyCores || 0) + A.cores), 28, A.H - 14);
     ctx.textAlign = 'right';
     ctx.fillText('HP ' + (A.player ? A.player.hp : 0) + ' / ' + (A.player ? A.player.maxHp : 0), A.W - 12, A.H - 14);
 }
 
 // Called when arcade tab becomes visible
 function arcadeOnEnter() {
-    arcadeUpdateCoresDisplay();
     // Update best score on card
     const best = parseInt(localStorage.getItem('arcadeBestScore') || '0');
     const cardBest = document.getElementById('card-best-voidhunter');
@@ -6138,7 +6091,6 @@ function arcadeOpenGame(gameId) {
         } else {
             arcadeInit();
         }
-        arcadeUpdatePanelCores();
     }, 80);
 }
 
@@ -6160,16 +6112,11 @@ function arcadeCloseGame() {
     if (cardBest) cardBest.textContent = best;
     gearRefreshCardBest();
 
-    arcadeUpdateCoresDisplay();
     // Lobby previews stop while a game is open: restart them
     arcadeDrawCardPreview();
     gearDrawCardPreview();
 }
 
-function arcadeUpdatePanelCores() {
-    const el = document.getElementById('arcade-panel-cores');
-    if (el) el.innerHTML = (systemState.energyCores || 0) + ' ' + SLI.i('bolt');
-}
 
 // Animated preview on lobby card
 function arcadeDrawCardPreview() {
@@ -6247,24 +6194,19 @@ function arcadeDrawCardPreview() {
     drawFrame();
 }
 
-// Also update panel cores whenever cores change
-const _origArcadeUpdateCoresDisplay = arcadeUpdateCoresDisplay;
-function arcadeUpdateCoresDisplay() {
-    const el = document.getElementById('arcade-cores-display');
-    if (el) el.innerHTML = (systemState.energyCores || 0) + ' ' + SLI.i('bolt');
-    arcadeUpdatePanelCores();
-}
 // ============================================================
 // ARCADE — THE AMAZING GEAR  (v2 "Neon Climb")
 //  • One-thumb climber: tap LEFT / RIGHT half to hop that way.
 //  • Side walls bounce you back. Touching a block or falling off = game over.
 //  • Fly through the middle of a gate = PERFECT, chain them for a combo.
 //  • Shave past a block = CLOSE (+1 and a split-second of slow motion).
-//  • Gems, shield and magnet pickups. A new zone every 10 gates.
-//  • World is 64.28 units tall, width follows the screen. y grows upward.
+//  • A new block colour every 10 gates. No pickups, no currency.
+//  • World is always 34.57 units wide (never zoomed): taller phones just see
+//    further up. Bricks, gap and gear keep the original game's proportions.
 // ============================================================
 const GEAR_CFG = {
-    H: 64.28,
+    H: 64.28,                 // shortest view height
+    W: 34.57,                 // view width
     GRAVITY: -150,
     APEX_FLOAT: 0.7,          // gravity multiplier near the top of a hop (hang time)
     JUMP_VX: 11,
@@ -6274,43 +6216,40 @@ const GEAR_CFG = {
     MAX_FALL: 62,
     R: 1.5,
     HIT: 0.84,                // hitbox vs. drawn radius (forgiving)
-    BRICK_H: 3.4,
-    GAP_START: 15,
-    GAP_END: 11.5,
+    BRICK_H: 3.931,
+    GAP: 13,
     ROW_STEP: 40,
-    QUAD: 2.4,
-    CAM_LINE: 28,
+    QUAD: 2.62,
+    CAM_LINE: 0.45,           // gear stays at/below this fraction of the screen (from the bottom)
     STEP: 1 / 120,
     PERFECT: 1.7,             // max distance from gate centre for a PERFECT
     GATES_PER_ZONE: 10,
-    GATES_PER_CORE: 5,
-    GEMS_PER_CORE: 10,
 };
 
 const GEAR_ZONES = [
-    { name: 'SKYLINE', top: '#0b1b3a', bot: '#050914', a: '#38bdf8', b: '#2563eb' },
-    { name: 'NEBULA',  top: '#22103f', bot: '#0a0616', a: '#c084fc', b: '#7c3aed' },
-    { name: 'EMBER',   top: '#35101f', bot: '#110509', a: '#fb7185', b: '#e11d48' },
-    { name: 'SOLAR',   top: '#33200a', bot: '#110a04', a: '#fbbf24', b: '#ea580c' },
-    { name: 'AURORA',  top: '#06302b', bot: '#031110', a: '#34d399', b: '#0d9488' },
+    { name: 'BLUE',   a: '#6fa6ff' },
+    { name: 'VIOLET', a: '#9d8cff' },
+    { name: 'CORAL',  a: '#ff8290' },
+    { name: 'AMBER',  a: '#ffae42' },
+    { name: 'MINT',   a: '#3fcf9e' },
 ];
 
 const GEAR_MEDALS = [[10, 'BRONZE', '#d08a5b'], [25, 'SILVER', '#cbd5e1'], [50, 'GOLD', '#fbbf24'], [100, 'PLATINUM', '#67e8f9']];
 
 const GEARG = {
     canvas: null, ctx: null, dpr: 1,
-    cw: 0, ch: 0, s: 1, W: 30,
+    cw: 0, ch: 0, s: 1, W: 34.57, viewH: 64.28,
     raf: 0, last: 0, running: false, bound: false,
     state: 'idle',            // idle | ready | playing | dying | over | paused
     prevState: 'ready',
     score: 0, best: 0, bestGates: 0, newBest: false,
-    gates: 0, gems: 0, combo: 0, bestCombo: 0, perfects: 0,
+    gates: 0, combo: 0, bestCombo: 0, perfects: 0,
     camY: 0, viewY: 0, maxY: 0, acc: 0, time: 0,
     gear: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 },
     rows: [], nextRowY: 0, rowCount: 0,
-    shield: false, invuln: 0, magnet: 0, slow: 0,
+    slow: 0,
     dyingT: 0, hitStop: 0, shake: 0, flash: 0,
-    stars: [], parts: [], trail: [], texts: [],
+    parts: [], trail: [], texts: [],
     banner: null, hud: '',
 };
 
@@ -6359,7 +6298,6 @@ function gearSfx(kind, n) {
         if (kind === 'jump')       tone(280 + Math.random() * 40, 540, 0.09, 0.05, 'triangle');
         else if (kind === 'wall')  tone(180, 260, 0.06, 0.05, 'triangle');
         else if (kind === 'score') { tone(660 * up, 670 * up, 0.09, 0.05); tone(990 * up, 1000 * up, 0.16, 0.045, 'sine', 0.06); }
-        else if (kind === 'gem')   tone(1400, 2100, 0.1, 0.04);
         else if (kind === 'close') tone(500, 1200, 0.18, 0.035, 'sawtooth');
         else if (kind === 'power') { tone(440, 880, 0.14, 0.05); tone(660, 1320, 0.2, 0.05, 'sine', 0.09); }
         else if (kind === 'hit')   { tone(190, 45, 0.25, 0.12, 'square'); tone(90, 38, 0.32, 0.12); }
@@ -6372,7 +6310,7 @@ function gearRand(a, b) { return a + Math.random() * (b - a); }
 
 function gearMakeRow() {
     const C = GEAR_CFG, G = GEARG, i = G.rowCount, y = G.nextRowY;
-    const gap = C.GAP_START + (C.GAP_END - C.GAP_START) * Math.min(1, i / 40);
+    const gap = C.GAP;
     const lo = gap / 2 + 1, hi = Math.max(lo, G.W - gap / 2 - 1);
     const base = i === 0 ? G.W / 2 : gearRand(lo, hi);
     let amp = 0;
@@ -6384,18 +6322,9 @@ function gearMakeRow() {
     };
     if (i >= 2) addBlock(y - gearRand(9, 11));
     if (i >= 1) addBlock(y + C.BRICK_H + gearRand(7, 9));
-    const items = [];
-    const iy = y + C.BRICK_H + gearRand(15, 19);
-    if (i > 0 && i % 7 === 4) {
-        items.push({ x: gearRand(4, G.W - 4), y: iy, kind: Math.random() < 0.55 ? 'shield' : 'magnet', got: false });
-    } else {
-        const x = gearRand(4, G.W - 4);
-        items.push({ x, y: iy, kind: 'gem', got: false });
-        if (Math.random() < 0.5) items.push({ x: x + (x < G.W / 2 ? 2.6 : -2.6), y: iy + 3, kind: 'gem', got: false });
-    }
     G.rows.push({
         i, y, gap, base, amp, speed: gearRand(0.9, 1.5), phase: Math.random() * 6.28,
-        cx: base, blocks, items, offset: null, scored: false, color: gearZone(i),
+        cx: base, blocks, offset: null, scored: false, color: gearZone(i),
     });
     G.rowCount++;
     G.nextRowY += C.ROW_STEP;
@@ -6409,18 +6338,15 @@ function gearRowRects(row) {
 function gearReset() {
     const G = GEARG, C = GEAR_CFG, g = G.gear;
     Object.assign(G, {
-        score: 0, newBest: false, gates: 0, gems: 0, combo: 0, bestCombo: 0, perfects: 0,
+        score: 0, newBest: false, gates: 0, combo: 0, bestCombo: 0, perfects: 0,
         camY: 0, viewY: 0, acc: 0, time: 0, rows: [], rowCount: 0,
-        shield: false, invuln: 0, magnet: 0, slow: 0, dyingT: 0, hitStop: 0, shake: 0, flash: 0,
+        slow: 0, dyingT: 0, hitStop: 0, shake: 0, flash: 0,
         parts: [], trail: [], texts: [], banner: null, hud: '',
     });
-    Object.assign(g, { x: G.W / 2, y: C.CAM_LINE, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 });
+    Object.assign(g, { x: G.W / 2, y: G.viewH * C.CAM_LINE, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 });
     G.maxY = g.y;
     G.nextRowY = g.y + 24;
-    while (G.nextRowY < 140) gearMakeRow();
-    if (!G.stars.length) {
-        for (let i = 0; i < 70; i++) G.stars.push({ x: Math.random(), y: Math.random() * C.H, z: gearRand(0.12, 0.55), r: gearRand(0.5, 1.7) });
-    }
+    while (G.nextRowY < G.viewH + 80) gearMakeRow();
     gearUpdateHud();
 }
 
@@ -6461,7 +6387,7 @@ function gearTap(left) {
     g.vy = C.JUMP_VY;
     g.spin = left ? -620 : 620;
     g.sqv = 4.5;                                   // springy stretch
-    gearBurst(g.x, g.y - C.R, 'rgba(226,240,255,0.8)', 5, 9);
+    gearBurst(g.x, g.y - C.R, '#cbd5e1', 5, 9);
     gearSfx('jump');
     gearBuzz(8);
 }
@@ -6472,16 +6398,6 @@ function gearRectDist(x, y, rc) {
     return Math.sqrt(dx * dx + dy * dy);
 }
 
-function gearSaveWithShield() {
-    const G = GEARG, g = G.gear;
-    G.shield = false; G.invuln = 1.3; G.combo = 0;
-    g.vy = GEAR_CFG.JUMP_VY * 1.1;
-    G.shake = 0.7;
-    gearBurst(g.x, g.y, '#7dd3fc', 22, 26);
-    gearText(g.x, g.y + 4, 'SAVED!', '#7dd3fc', 22);
-    gearSfx('power');
-    gearBuzz(40);
-}
 
 function gearPassGate(row) {
     const G = GEARG, C = GEAR_CFG, g = G.gear;
@@ -6493,38 +6409,23 @@ function gearPassGate(row) {
         G.combo++; G.perfects++;
         G.bestCombo = Math.max(G.bestCombo, G.combo);
         pts += Math.min(G.combo, 4);
-        gearText(g.x, g.y + 4, 'PERFECT +' + pts, '#fde68a', 20);
+        gearText(g.x, g.y + 4, 'PERFECT +' + pts, '#d97706', 20);
         gearBurst(row.cx, row.y + C.BRICK_H / 2, row.color.a, 18, 24);
         G.flash = 0.22;
         gearBuzz(18);
     } else {
         G.combo = 0;
-        gearText(g.x, g.y + 4, '+1', '#ffffff');
+        gearText(g.x, g.y + 4, '+1', '#111827');
     }
     G.score += pts;
     gearSfx('score', G.combo);
     if (G.gates % C.GATES_PER_ZONE === 0) {
         const z = gearZone(G.gates);
-        G.banner = { title: z.name, sub: 'ZONE ' + (G.gates / C.GATES_PER_ZONE + 1), color: z.a, life: 1.8 };
+        G.banner = { title: z.name, sub: 'LEVEL ' + (G.gates / C.GATES_PER_ZONE + 1), color: z.a, life: 1.8 };
         gearSfx('power');
     }
 }
 
-function gearCollect(item) {
-    const G = GEARG;
-    item.got = true;
-    if (item.kind === 'gem') {
-        G.gems++; G.score++;
-        gearBurst(item.x, item.y, '#67e8f9', 8, 14);
-        gearSfx('gem');
-        return;
-    }
-    if (item.kind === 'shield') G.shield = true; else G.magnet = 7;
-    gearText(item.x, item.y + 2, item.kind.toUpperCase(), '#a5f3fc', 20);
-    gearBurst(item.x, item.y, '#a5f3fc', 16, 20);
-    gearSfx('power');
-    gearBuzz(20);
-}
 
 function gearPhysics(dt) {
     const G = GEARG, C = GEAR_CFG, g = G.gear, R = C.R, Rh = R * C.HIT;
@@ -6546,22 +6447,13 @@ function gearPhysics(dt) {
         }
     }
 
-    if (g.y - R <= G.camY) {
-        if (G.shield) { g.y = G.camY + R; gearSaveWithShield(); }
-        else { gearHit(); return; }
-    }
+    if (g.y - R <= G.camY) { gearHit(); return; }
 
     for (let i = 0; i < G.rows.length; i++) {
         const row = G.rows[i];
         if (!row.scored && g.y >= row.y + C.BRICK_H / 2 && row.offset === null) row.offset = Math.abs(g.x - row.cx);
         if (!row.scored && g.y - R > row.y + C.BRICK_H) gearPassGate(row);
         if (g.y + R < row.y - 14 || g.y - R > row.y + 24) continue;
-
-        for (let k = 0; k < row.items.length; k++) {
-            const it = row.items[k];
-            if (!it.got && Math.hypot(g.x - it.x, g.y - it.y) < R + 1.1) gearCollect(it);
-        }
-        if (G.invuln > 0) continue;
 
         let hit = gearRowRects(row).some(rc => gearRectDist(g.x, g.y, rc) < Rh);
         for (let k = 0; k < row.blocks.length; k++) {
@@ -6572,14 +6464,11 @@ function gearPhysics(dt) {
             else if (b.grazed && !b.done && d > Rh + 1.4) {
                 b.done = true;
                 G.score++; G.slow = 0.22;
-                gearText(g.x, g.y + 3, 'CLOSE! +1', '#f9a8d4');
+                gearText(g.x, g.y + 3, 'CLOSE! +1', '#db2777');
                 gearSfx('close');
             }
         }
-        if (hit) {
-            if (G.shield) gearSaveWithShield();
-            else { gearHit(); return; }
-        }
+        if (hit) { gearHit(); return; }
     }
 }
 
@@ -6589,7 +6478,7 @@ function gearHit() {
     G.dyingT = 0; G.hitStop = 0.12; G.shake = 1; G.flash = 0.5;
     g.vx = -g.vx * 0.8 || 6; g.vy = 34; g.spin = g.vx * 90;
     G.trail = [];
-    gearBurst(g.x, g.y, '#ffffff', 16, 28);
+    gearBurst(g.x, g.y, '#111827', 16, 28);
     gearBurst(g.x, g.y, gearZone(G.gates).a, 18, 20);
     gearSfx('hit');
     gearBuzz([30, 40, 60]);
@@ -6614,15 +6503,6 @@ function gearUpdate(dt) {
     }
 
     if (G.state === 'playing') {
-        G.invuln = Math.max(0, G.invuln - dt);
-        if (G.magnet > 0) {
-            G.magnet = Math.max(0, G.magnet - dt);
-            G.rows.forEach(r => r.items.forEach(it => {
-                if (it.got || it.kind !== 'gem' || Math.hypot(g.x - it.x, g.y - it.y) > 15) return;
-                const k = Math.min(1, dt * 7);
-                it.x += (g.x - it.x) * k; it.y += (g.y - it.y) * k;
-            }));
-        }
         G.acc += dt;
         let n = 0;
         while (G.acc >= C.STEP && G.state === 'playing') {
@@ -6633,8 +6513,8 @@ function gearUpdate(dt) {
         G.trail.push([g.x, g.y]);
         if (G.trail.length > 16) G.trail.shift();
         G.maxY = Math.max(G.maxY, g.y);
-        G.camY = Math.max(0, G.maxY - C.CAM_LINE);
-        while (G.nextRowY < G.camY + 120) gearMakeRow();
+        G.camY = Math.max(0, G.maxY - G.viewH * C.CAM_LINE);
+        while (G.nextRowY < G.camY + G.viewH + 60) gearMakeRow();
         while (G.rows.length && G.rows[0].y + 30 < G.camY) G.rows.shift();
     } else if (G.state === 'dying') {
         G.dyingT += dt;
@@ -6654,16 +6534,9 @@ function gearFinish() {
         if (G.newBest) { G.best = G.score; localStorage.setItem('amazingGearBest', String(G.best)); }
         if (G.gates > G.bestGates) { G.bestGates = G.gates; localStorage.setItem('amazingGearBestGates', String(G.gates)); }
     } catch (e) {}
-    // Reward goes into the same energy core wallet as before
-    const earned = Math.floor(G.gates / C.GATES_PER_CORE) + Math.floor(G.gems / C.GEMS_PER_CORE);
-    if (earned > 0) {
-        systemState.energyCores = (systemState.energyCores || 0) + earned;
-        saveGameState();
-    }
-    arcadeUpdateCoresDisplay();
     gearRefreshCardBest();
     gearDraw();
-    gearShowOverlay('over', earned);
+    gearShowOverlay('over');
 }
 
 // ---------- rendering ----------
@@ -6673,154 +6546,90 @@ function gearRoundRectPath(ctx, x, y, w, h, r) {
     else ctx.rect(x, y, w, h);
 }
 
-// Glossy block with a soft halo (layered fills: much cheaper than shadowBlur).
-function gearDrawBrick(ctx, x, y, w, h, zone, u) {
+// Flat blocks, like the original: easy to read at a glance.
+function gearDrawBrick(ctx, x, y, w, h, color) {
     if (w <= 0) return;
-    ctx.fillStyle = zone.a;
-    ctx.globalAlpha = 0.08; gearRoundRectPath(ctx, x - u * 0.9, y - u * 0.9, w + u * 1.8, h + u * 1.8, u * 2); ctx.fill();
-    ctx.globalAlpha = 0.14; gearRoundRectPath(ctx, x - u * 0.4, y - u * 0.4, w + u * 0.8, h + u * 0.8, u * 1.4); ctx.fill();
-    ctx.globalAlpha = 1;
-    const gr = ctx.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, zone.a); gr.addColorStop(1, zone.b);
-    ctx.fillStyle = gr;
-    gearRoundRectPath(ctx, x, y, w, h, u); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    gearRoundRectPath(ctx, x + u * 0.5, y + u * 0.3, w - u, Math.max(1, h * 0.1), u); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
 }
 
-function gearDrawCog(ctx, x, y, r, angleDeg, accent, sq) {
-    const teeth = 8, step = Math.PI * 2 / teeth;
+// Black outline cog
+function gearDrawCog(ctx, x, y, r, angleDeg, sq) {
+    const teeth = 12;
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = 0.16; ctx.fillStyle = accent;
-    ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
     ctx.scale(1 - (sq || 0) * 0.6, 1 + (sq || 0));
     ctx.rotate(angleDeg * Math.PI / 180);
-    ctx.beginPath();
+    ctx.fillStyle = '#0a0a0a';
     for (let i = 0; i < teeth; i++) {
-        const a = i * step;
-        [[-0.34, 0.78], [-0.18, 1.04], [0.18, 1.04], [0.34, 0.78]].forEach(p => {
-            ctx.lineTo(Math.cos(a + step * p[0]) * r * p[1], Math.sin(a + step * p[0]) * r * p[1]);
-        });
+        ctx.fillRect(-r * 0.12, -r * 1.04, r * 0.24, r * 0.3);
+        ctx.rotate(Math.PI * 2 / teeth);
     }
-    ctx.closePath();
-    const gr = ctx.createLinearGradient(-r, -r, r, r);
-    gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#9fb4cc');
-    ctx.fillStyle = gr; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.06;
-    ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2); ctx.fillStyle = '#0b1220'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, Math.PI * 1.55);
-    ctx.strokeStyle = accent; ctx.lineWidth = r * 0.14; ctx.lineCap = 'round'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.15, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.restore();
-}
-
-function gearDrawItem(ctx, x, y, u, kind, t) {
-    ctx.save();
-    ctx.translate(x, y + Math.sin(t * 4 + x) * u * 0.25);
-    const c = kind === 'gem' ? '#67e8f9' : kind === 'shield' ? '#7dd3fc' : '#f0abfc';
-    ctx.fillStyle = c;
-    ctx.globalAlpha = 0.18;
-    ctx.beginPath(); ctx.arc(0, 0, u * (kind === 'gem' ? 1.5 : 2.2), 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    if (kind === 'gem') {
-        const w = u * 0.8 * (0.55 + 0.45 * Math.abs(Math.cos(t * 3 + x)));
-        ctx.beginPath(); ctx.moveTo(0, -u); ctx.lineTo(w, 0); ctx.lineTo(0, u); ctx.lineTo(-w, 0); ctx.closePath(); ctx.fill();
-    } else {
-        ctx.strokeStyle = c; ctx.lineWidth = u * 0.3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(0, 0, u * 1.35, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath();
-        if (kind === 'shield') {
-            ctx.moveTo(0, -u * 0.8); ctx.lineTo(u * 0.65, -u * 0.45); ctx.quadraticCurveTo(u * 0.55, u * 0.5, 0, u * 0.85);
-            ctx.quadraticCurveTo(-u * 0.55, u * 0.5, -u * 0.65, -u * 0.45); ctx.closePath(); ctx.fill();
-        } else {
-            ctx.arc(0, u * 0.05, u * 0.55, 0, Math.PI); ctx.moveTo(-u * 0.55, 0); ctx.lineTo(-u * 0.55, -u * 0.65);
-            ctx.moveTo(u * 0.55, 0); ctx.lineTo(u * 0.55, -u * 0.65); ctx.stroke();
-        }
-    }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.71, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = r * 0.25; ctx.stroke();
     ctx.restore();
 }
 
 function gearDraw() {
     const G = GEARG, C = GEAR_CFG, ctx = G.ctx;
     if (!ctx) return;
-    const s = G.s, dpr = G.dpr, g = G.gear, H = C.H, vY = G.viewY, zone = gearZone(G.gates);
+    const s = G.s, dpr = G.dpr, g = G.gear, vY = G.viewY, zone = gearZone(G.gates);
     const sx = (x) => x * s;
-    const sy = (y) => (vY + H - y) * s;
+    const sy = (y) => (vY + G.viewH - y) * s;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const bg = ctx.createLinearGradient(0, 0, 0, G.ch);
-    bg.addColorStop(0, zone.top); bg.addColorStop(1, zone.bot);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, G.cw, G.ch);
-
-    // parallax stars and height lines
-    ctx.fillStyle = '#e0efff';
-    G.stars.forEach(st => {
-        const yy = (((st.y - vY * st.z) % H) + H) % H;
-        ctx.globalAlpha = st.z;
-        ctx.beginPath(); ctx.arc(st.x * G.cw, (H - yy) * s, st.r * dpr, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.globalAlpha = 0.05;
-    for (let y = Math.floor(vY / 8) * 8; y < vY + H + 8; y += 8) ctx.fillRect(0, sy(y), G.cw, dpr);
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, G.cw, G.ch);
 
     ctx.save();
-    if (G.shake > 0) ctx.translate(gearRand(-1, 1) * G.shake * 9 * dpr, gearRand(-1, 1) * G.shake * 9 * dpr);
+    if (G.shake > 0) ctx.translate(gearRand(-1, 1) * G.shake * 7 * dpr, gearRand(-1, 1) * G.shake * 7 * dpr);
 
-    const u = s * 0.75;
     G.rows.forEach(row => {
         if (sy(row.y + 26) > G.ch || sy(row.y - 16) < 0) return;
-        gearRowRects(row).forEach(rc => gearDrawBrick(ctx, sx(rc[0]), sy(rc[3]), (rc[2] - rc[0]) * s, (rc[3] - rc[1]) * s, row.color, u));
-        row.blocks.forEach(b => gearDrawBrick(ctx, sx(b.x), sy(b.y + C.QUAD), C.QUAD * s, C.QUAD * s, row.color, u));
+        gearRowRects(row).forEach(rc => gearDrawBrick(ctx, sx(rc[0]), sy(rc[3]), (rc[2] - rc[0]) * s, (rc[3] - rc[1]) * s, row.color.a));
+        row.blocks.forEach(b => gearDrawBrick(ctx, sx(b.x), sy(b.y + C.QUAD), C.QUAD * s, C.QUAD * s, row.color.a));
         // perfect lane marker
         if (!row.scored) {
-            ctx.fillStyle = '#fde68a'; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(G.time * 5);
-            gearRoundRectPath(ctx, sx(row.cx - C.PERFECT), sy(row.y + C.BRICK_H / 2) - dpr * 1.5, C.PERFECT * 2 * s, dpr * 3, dpr * 2); ctx.fill();
-            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#d4d8df';
+            ctx.fillRect(sx(row.cx - C.PERFECT), sy(row.y + C.BRICK_H / 2) - dpr, C.PERFECT * 2 * s, dpr * 2);
         }
-        // your record
+        // high score line
         if (G.bestGates > 0 && row.i === G.bestGates) {
             const y = sy(row.y + C.BRICK_H + 3);
             ctx.save();
-            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([8 * dpr, 7 * dpr]);
+            ctx.strokeStyle = '#111827'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([9 * dpr, 7 * dpr]);
             ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(G.cw, y); ctx.stroke();
-            ctx.fillStyle = '#fbbf24'; ctx.font = '800 ' + (11 * dpr) + 'px Inter, system-ui, sans-serif';
-            ctx.fillText('YOUR RECORD', 10 * dpr, y - 6 * dpr);
+            ctx.fillStyle = '#111827'; ctx.font = '800 ' + (11 * dpr) + 'px Inter, system-ui, sans-serif';
+            ctx.fillText('HIGH SCORE', 10 * dpr, y - 7 * dpr);
             ctx.restore();
         }
-        row.items.forEach(it => { if (!it.got) gearDrawItem(ctx, sx(it.x), sy(it.y), s * 0.95, it.kind, G.time); });
     });
 
-    // ribbon trail
-    ctx.lineCap = 'round'; ctx.strokeStyle = G.combo > 1 ? '#fde68a' : zone.a;
+    // faint trail
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#111827';
     for (let i = 1; i < G.trail.length; i++) {
         const f = i / G.trail.length;
-        ctx.globalAlpha = f * 0.45; ctx.lineWidth = f * C.R * s * 1.2;
+        ctx.globalAlpha = f * 0.1; ctx.lineWidth = f * C.R * s;
         ctx.beginPath(); ctx.moveTo(sx(G.trail[i - 1][0]), sy(G.trail[i - 1][1])); ctx.lineTo(sx(G.trail[i][0]), sy(G.trail[i][1])); ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
     const bob = (G.state === 'idle' || G.state === 'ready') ? Math.sin(G.time * 3.2) * 0.45 : 0;
-    const gx = sx(g.x), gy = sy(g.y + bob);
-    if (G.invuln <= 0 || Math.floor(G.invuln * 12) % 2 === 0) gearDrawCog(ctx, gx, gy, C.R * s, g.angle, zone.a, g.sq);
-    if (G.shield) {
-        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5 * dpr; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(G.time * 7);
-        ctx.beginPath(); ctx.arc(gx, gy, C.R * s * 1.55, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
-    }
+    gearDrawCog(ctx, sx(g.x), sy(g.y + bob), C.R * s, g.angle, g.sq);
 
     G.parts.forEach(p => {
-        const z = p.r * s * 2 * (p.life / p.max);
-        ctx.globalAlpha = Math.max(0, p.life / p.max);
+        const life = Math.max(0, p.life / p.max);
+        ctx.globalAlpha = life;
         ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), z / 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r * s * life, 0, Math.PI * 2); ctx.fill();
     });
 
     ctx.textAlign = 'center';
     G.texts.forEach(t => {
         ctx.globalAlpha = Math.min(1, t.life * 2.5);
-        ctx.font = '900 ' + (t.size * dpr * (1 + Math.max(0, t.life - 0.75) * 2)) + 'px Inter, system-ui, sans-serif';
-        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(2,6,23,0.6)'; ctx.lineJoin = 'round';
+        ctx.font = '900 ' + (t.size * dpr) + 'px Inter, system-ui, sans-serif';
+        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#ffffff'; ctx.lineJoin = 'round';
         ctx.strokeText(t.text, sx(t.x), sy(t.y));
         ctx.fillStyle = t.color; ctx.fillText(t.text, sx(t.x), sy(t.y));
     });
@@ -6831,69 +6640,46 @@ function gearDraw() {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.globalAlpha = Math.max(0, Math.min(1, G.banner.life * 2, (1.8 - G.banner.life) * 5));
-        ctx.fillStyle = G.banner.color; ctx.font = '800 ' + (12 * dpr) + 'px Inter, system-ui, sans-serif';
-        ctx.fillText(G.banner.sub, G.cw / 2, G.ch * 0.27);
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + (36 * dpr) + 'px Inter, system-ui, sans-serif';
-        ctx.fillText(G.banner.title, G.cw / 2, G.ch * 0.27 + 40 * dpr);
+        ctx.lineWidth = 6 * dpr; ctx.strokeStyle = '#ffffff'; ctx.lineJoin = 'round';
+        ctx.font = '900 ' + (30 * dpr) + 'px Inter, system-ui, sans-serif';
+        ctx.strokeText(G.banner.sub, G.cw / 2, G.ch * 0.27);
+        ctx.fillStyle = G.banner.color; ctx.fillText(G.banner.sub, G.cw / 2, G.ch * 0.27);
         ctx.restore();
     }
 
-    if (G.state === 'ready') gearDrawHint(ctx, zone);
-    if (G.flash > 0) {
-        ctx.globalAlpha = G.flash * 0.5;
-        ctx.fillStyle = (G.state === 'dying' || G.state === 'over') ? '#ef4444' : '#ffffff';
+    if (G.state === 'ready') gearDrawHint(ctx);
+    if (G.flash > 0 && (G.state === 'dying' || G.state === 'over')) {
+        ctx.globalAlpha = G.flash * 0.4;
+        ctx.fillStyle = '#ef4444';
         ctx.fillRect(0, 0, G.cw, G.ch);
         ctx.globalAlpha = 1;
     }
 }
 
-// Two tap zones shown until the first tap
-function gearDrawHint(ctx, zone) {
-    const G = GEARG, d = G.dpr;
-    const w = G.cw / 2 - 22 * d, h = 92 * d, y = G.ch - h - 34 * d;
+// Shown until the first tap
+function gearDrawHint(ctx) {
+    const G = GEARG, d = G.dpr, y = G.ch - 70 * d;
     ctx.save();
-    ctx.textAlign = 'center'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    [-1, 1].forEach(dir => {
-        const x = dir < 0 ? 14 * d : G.cw / 2 + 8 * d, mx = x + w / 2;
-        const nudge = Math.sin(G.time * 4) * 4 * d * dir;
-        gearRoundRectPath(ctx, x, y, w, h, 24 * d);
-        ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = d; ctx.stroke();
-        ctx.strokeStyle = zone.a; ctx.lineWidth = 4 * d;
-        ctx.beginPath();
-        ctx.moveTo(mx - dir * 7 * d + nudge, y + 22 * d);
-        ctx.lineTo(mx + dir * 7 * d + nudge, y + 35 * d);
-        ctx.lineTo(mx - dir * 7 * d + nudge, y + 48 * d);
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.font = '800 ' + (12 * d) + 'px Inter, system-ui, sans-serif';
-        ctx.fillText(dir < 0 ? 'TAP LEFT' : 'TAP RIGHT', mx, y + 74 * d);
-    });
-    ctx.fillStyle = 'rgba(226,240,255,0.75)'; ctx.font = '700 ' + (13 * d) + 'px Inter, system-ui, sans-serif';
-    ctx.fillText('Fly through the gold line for PERFECT', G.cw / 2, y - 18 * d);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(G.cw / 2 - d / 2, y - 30 * d, d, 56 * d);
+    ctx.fillStyle = '#6b7280'; ctx.font = '800 ' + (13 * d) + 'px Inter, system-ui, sans-serif';
+    ctx.fillText('‹  TAP LEFT', G.cw * 0.25, y);
+    ctx.fillText('TAP RIGHT  ›', G.cw * 0.75, y);
     ctx.restore();
 }
 
 // ---------- HUD ----------
 function gearUpdateHud() {
-    const G = GEARG, C = GEAR_CFG;
-    const key = [G.score, G.gates, G.gems, G.combo, Math.ceil(G.magnet), G.shield].join();
+    const G = GEARG;
+    const key = G.score + ',' + G.combo;
     if (key === G.hud) return;
-    const scored = G.hud.split(',')[0] !== String(G.score);
     G.hud = key;
-    const $ = (id) => document.getElementById(id);
-    const score = $('gz-score');
-    if (!score) return;
+    const score = document.getElementById('gz-score'), combo = document.getElementById('gz-combo');
+    if (!score || !combo) return;
     score.textContent = G.score;
-    if (scored && G.score > 0) { score.classList.remove('bump'); void score.offsetWidth; score.classList.add('bump'); }
-    $('gz-gems').textContent = G.gems;
-    $('gz-zone').textContent = gearZone(G.gates).name;
-    $('gz-progress').style.width = ((G.gates % C.GATES_PER_ZONE) / C.GATES_PER_ZONE * 100) + '%';
-    $('gz-progress').style.background = gearZone(G.gates).a;
-    $('gz-combo').textContent = 'PERFECT ×' + G.combo;
-    $('gz-combo').classList.toggle('show', G.combo > 1);
-    $('gz-shield').classList.toggle('show', G.shield);
-    $('gz-magnet').classList.toggle('show', G.magnet > 0);
-    $('gz-magnet').textContent = 'MAGNET ' + Math.ceil(G.magnet) + 's';
+    combo.textContent = 'PERFECT ×' + G.combo;
+    combo.classList.toggle('show', G.combo > 1);
 }
 
 function gearShowHud(v) {
@@ -6939,8 +6725,10 @@ function gearResize() {
     c.width = Math.round(cw * dpr);
     c.height = Math.round(ch * dpr);
     G.dpr = dpr; G.cw = c.width; G.ch = c.height;
-    G.s = G.ch / GEAR_CFG.H;
+    // fit the original width; extra screen height only shows more of the climb
+    G.s = Math.min(G.cw / GEAR_CFG.W, G.ch / GEAR_CFG.H);
     G.W = G.cw / G.s;
+    G.viewH = G.ch / G.s;
 }
 
 function gearBindInput() {
@@ -7037,7 +6825,7 @@ function gearHideOverlay() {
     if (ov) { ov.classList.remove('show'); ov.style.display = 'none'; }
 }
 
-function gearShowOverlay(mode, earned) {
+function gearShowOverlay(mode) {
     const G = GEARG;
     const $ = (id) => document.getElementById(id);
     const ov = $('gear-overlay'), btn = $('gear-overlay-btn');
@@ -7049,11 +6837,8 @@ function gearShowOverlay(mode, earned) {
         $('gear-overlay-title').textContent = G.newBest ? 'NEW BEST' : 'RUN OVER';
         $('gear-overlay-best').textContent = G.best;
         $('gz-res-gates').textContent = G.gates;
+        $('gz-res-perfects').textContent = G.perfects;
         $('gz-res-combo').textContent = '×' + G.bestCombo;
-        $('gz-res-gems').textContent = G.gems;
-        $('gear-overlay-reward-text').innerHTML = earned
-            ? '+' + earned + ' ' + SLI.i('bolt') + ' CORES'
-            : 'PASS ' + GEAR_CFG.GATES_PER_CORE + ' GATES TO EARN A CORE';
         const next = GEAR_MEDALS.find(m => G.gates < m[0]);
         const won = GEAR_MEDALS.filter(m => G.gates >= m[0]).pop();
         $('gz-medal').textContent = won ? won[1] + ' MEDAL' : 'NO MEDAL YET';
@@ -7093,7 +6878,7 @@ function gearDrawCardPreview() {
     if (!c || window._gearPreviewRunning) return;
     window._gearPreviewRunning = true;
     const ctx = c.getContext('2d');
-    const CW = c.width, CH = c.height, u = CH / 36, z = GEAR_ZONES[0];
+    const CW = c.width, CH = c.height, u = CH / 36;
 
     function frame(now) {
         const arcadeView = document.getElementById('view-arcade');
@@ -7103,19 +6888,17 @@ function gearDrawCardPreview() {
             return;
         }
         const t = now / 1000;
-        const bg = ctx.createLinearGradient(0, 0, 0, CH);
-        bg.addColorStop(0, z.top); bg.addColorStop(1, z.bot);
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, CH);
+        const color = GEAR_ZONES[0].a;
         for (let k = 0; k < 2; k++) {
             const y = ((t * 7 * u + k * CH * 0.65) % (CH * 1.3)) - CH * 0.15;
-            const zone = GEAR_ZONES[k];
-            gearDrawBrick(ctx, -20, y, CW / 2 - 7 * u + 20, 3.4 * u, zone, u * 0.8);
-            gearDrawBrick(ctx, CW / 2 + 7 * u, y, CW / 2 - 7 * u + 20, 3.4 * u, zone, u * 0.8);
-            gearDrawItem(ctx, CW / 2 + (k ? -5 : 5) * u, y - 7 * u, u * 1.1, 'gem', t);
+            gearDrawBrick(ctx, 0, y, CW / 2 - 6.5 * u, 3.931 * u, color);
+            gearDrawBrick(ctx, CW / 2 + 6.5 * u, y, CW / 2 - 6.5 * u, 3.931 * u, color);
+            gearDrawBrick(ctx, CW / 2 + (k ? -5 : 3) * u, y - 8 * u, 2.62 * u, 2.62 * u, color);
         }
         const hop = (t % 0.55) / 0.55;
-        const x = CW / 2 + Math.sin(t * 2.6) * 4 * u, y = CH * 0.62 - 4 * hop * (1 - hop) * 7 * u;
-        gearDrawCog(ctx, x, y, 3 * u, t * 220, z.a, (0.5 - hop) * 0.15);
+        const x = CW / 2 + Math.sin(t * 2.6) * 3 * u, y = CH * 0.62 - 4 * hop * (1 - hop) * 7 * u;
+        gearDrawCog(ctx, x, y, 2.4 * u, t * 220, (0.5 - hop) * 0.15);
         window._gearPreviewRaf = requestAnimationFrame(frame);
     }
     window._gearPreviewRaf = requestAnimationFrame(frame);
