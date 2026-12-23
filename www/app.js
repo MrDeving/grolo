@@ -1949,7 +1949,7 @@ function holoFx(overlay) {
     if (!box) return;
     _holoRing(box);
     const red = box.classList.contains('border-red'), gold = box.classList.contains('border-gold');
-    if (!gold) return;
+    if (!red && !gold) return;
     const head = box.querySelector('.sl-box-header');
     if (red) _holoGlitch(box);
     if (head) _holoDecode(head, gold ? 250 : 150);
