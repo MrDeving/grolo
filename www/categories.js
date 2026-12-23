@@ -113,12 +113,12 @@
     function railHTML(tab) {
         const f = F[tab];
         const modes = MODES.map(([m, label, i]) => {
-            const on = f.mode === m, short = m !== 'all' && !on;
+            const on = f.mode === m, short = m !== 'all' && (!on || !!systemState.hideCatName);
             return `<button class="cat-chip ${short ? 'icon' : ''} ${on ? 'on' : ''}" data-cat="mode:${m}" aria-label="${label}">${m === 'all' ? '' : ico(i, 15)}${short ? '' : label}</button>`;
         }).join('');
         const list = cats().map(c => {
-            const on = f.mode === 'pick' && f.ids.includes(c.id);
-            return `<button class="cat-chip ${on ? 'on' : 'icon'}" style="--c:${c.color}" data-cat="pick:${c.id}" data-hold="${c.id}" aria-label="${esc(c.name)}">${ico(c.icon, 15)}${on ? esc(c.name) + `<b>${questsOf(tab).filter(q => q.category === c.id).length}</b>` : ''}</button>`;
+            const on = f.mode === 'pick' && f.ids.includes(c.id), named = on && !systemState.hideCatName;
+            return `<button class="cat-chip ${on ? 'on' : ''} ${named ? '' : 'icon'}" style="--c:${c.color}" data-cat="pick:${c.id}" data-hold="${c.id}" aria-label="${esc(c.name)}">${ico(c.icon, 15)}${named ? esc(c.name) + `<b>${questsOf(tab).filter(q => q.category === c.id).length}</b>` : ''}</button>`;
         }).join('');
         return `${modes}<span class="cat-sep"></span>${list}<span class="cat-sep"></span>
             <button class="cat-chip icon ${f.group ? 'on' : ''}" data-cat="group" aria-label="Group by category">${ico('group', 15)}</button>
@@ -320,6 +320,7 @@
                 ${i ? `<button class="cat-mini" data-cat="up:${c.id}" aria-label="Move up">${ico('arrow-up')}</button>` : ''}
                 <button class="cat-mini" data-cat="edit:${c.id}" aria-label="Edit">${ico('pencil')}</button>
                 <button class="cat-mini" style="color:#f87171" data-cat="askdel:${c.id}" aria-label="Delete">${ico('trash-2')}</button></div>`).join('')
+                + `<div class="cat-row"><span class="n">Show name when selected<small>Off keeps the icons compact</small></span><button class="cat-chip ${systemState.hideCatName ? '' : 'on'}" data-cat="names" aria-pressed="${!systemState.hideCatName}">${systemState.hideCatName ? 'OFF' : 'ON'}</button></div>`
                 + '<button class="cat-wide" data-cat="edit:0">+ NEW CATEGORY</button>';
         } else if (sheet.kind === 'del') {
             const c = cat(sheet.id);
@@ -359,6 +360,7 @@
             f.mode = f.ids.length ? 'pick' : 'all';
             refilter();
         }
+        else if (k === 'names') { systemState.hideCatName = !systemState.hideCatName; drawSheet(); commit(); }
         else if (k === 'group') { f.group = !f.group; refilter(); }
         else if (k === 'fold') { f.closed[n] = !f.closed[n]; refilter(); }
         else if (k === 'form') { formCat = n || null; drawForm(); }
