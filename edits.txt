@@ -1,0 +1,20 @@
+=== FILE: .github/workflows/build.yml
+<<<<<<< SEARCH
+      - name: Copy Custom Notification Sounds
+=======
+      - name: Use a Maven Central mirror (avoids 429 Too Many Requests)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle << 'EOF'
+          allprojects {
+              buildscript.repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+              repositories {
+                  maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+          }
+          EOF
+
+      - name: Copy Custom Notification Sounds
+>>>>>>> REPLACE
