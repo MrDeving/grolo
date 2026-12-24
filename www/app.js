@@ -6197,32 +6197,27 @@ function arcadeDrawCardPreview() {
 // ============================================================
 // ARCADE — THE AMAZING GEAR  (v2 "Neon Climb")
 //  • One-thumb climber: tap LEFT / RIGHT half to hop that way.
-//  • Side walls bounce you back. Touching a block or falling off = game over.
-//  • Fly through the middle of a gate = PERFECT, chain them for a combo.
-//  • Shave past a block = CLOSE (+1 and a split-second of slow motion).
-//  • A new block colour every 10 gates. No pickups, no currency.
-//  • World is always 34.57 units wide (never zoomed): taller phones just see
-//    further up. Bricks, gap and gear keep the original game's proportions.
+//  • Obstacles, jump and walls follow the original game. 1 gate = 1 point.
+//  • Side walls stop you and you slide down. Touching a block or falling = game over.
+//  • A new block colour every 10 gates. No bonuses, pickups or currency.
+//  • World is at least 34.57 units wide: taller phones just see further up.
 // ============================================================
 const GEAR_CFG = {
     H: 64.28,                 // shortest view height
     W: 34.57,                 // view width
     GRAVITY: -150,
-    APEX_FLOAT: 0.7,          // gravity multiplier near the top of a hop (hang time)
-    JUMP_VX: 11,
-    JUMP_VY: 60,
-    DRAG_X: 0.55,             // sideways speed bleeds off, so arcs curve
-    WALL_BOUNCE: 0.72,
-    MAX_FALL: 62,
+    JUMP_VX: 9.9,             // original impulse 70 / gear mass 7.07
+    JUMP_VY: 62.25,           // original impulse 440 / gear mass 7.07
+    WALL_SLIDE: 16,
     R: 1.5,
-    HIT: 0.84,                // hitbox vs. drawn radius (forgiving)
+    HIT: 1,                   // full-size hitbox, like the original
     BRICK_H: 3.931,
     GAP: 13,
-    ROW_STEP: 40,
+    ROW_STEP: 39.93,
+    POS_MIN: 4.717,           // closest the gap gets to a side wall
     QUAD: 2.62,
-    CAM_LINE: 0.45,           // gear stays at/below this fraction of the screen (from the bottom)
+    CAM_LINE: 0.477,          // gear stays at/below this fraction of the screen (from the bottom)
     STEP: 1 / 120,
-    PERFECT: 1.7,             // max distance from gate centre for a PERFECT
     GATES_PER_ZONE: 10,
 };
 
@@ -6243,13 +6238,12 @@ const GEARG = {
     state: 'idle',            // idle | ready | playing | dying | over | paused
     prevState: 'ready',
     score: 0, best: 0, bestGates: 0, newBest: false,
-    gates: 0, combo: 0, bestCombo: 0, perfects: 0,
+    gates: 0,
     camY: 0, viewY: 0, maxY: 0, acc: 0, time: 0,
     gear: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 },
     rows: [], nextRowY: 0, rowCount: 0,
-    slow: 0,
     dyingT: 0, hitStop: 0, shake: 0, flash: 0,
-    parts: [], trail: [], texts: [],
+    parts: [], trail: [],
     banner: null, hud: '',
 };
 
@@ -6321,21 +6315,23 @@ function gearRand(a, b) { return a + Math.random() * (b - a); }
 
 function gearMakeRow() {
     const C = GEAR_CFG, G = GEARG, i = G.rowCount, y = G.nextRowY;
-    const gap = C.GAP;
-    const lo = gap / 2 + 1, hi = Math.max(lo, G.W - gap / 2 - 1);
-    const base = i === 0 ? G.W / 2 : gearRand(lo, hi);
-    let amp = 0;
-    if (i >= 8 && Math.random() < Math.min(0.55, 0.2 + (i - 8) / 60)) amp = Math.min(3.5, base - lo, hi - base);
+    // same spread as the original: tight at first, full range from score 20
+    const p = Math.min(1, (Math.max(0, i < 3 ? 0 : i - 2) * 2 + 60) / 100);
+    const range = G.W - C.GAP - C.POS_MIN * 2;
+    const left = C.POS_MIN + (1 - p) / 2 * range + Math.random() * range * p;
     const blocks = [];
-    const addBlock = (by) => {
-        const x = Math.max(0.5, Math.min(G.W - C.QUAD - 0.5, base + gearRand(-gap / 2, gap / 2) - C.QUAD / 2));
-        blocks.push({ x, y: by, grazed: false, done: false });
+    const addBlock = (top) => {
+        const span = C.GAP - C.QUAD, rp = span * p;
+        let dx = Math.random() * rp;
+        if (dx >= rp / 2) dx += span - rp;
+        const drift = (1 - p) / 2 * C.QUAD * 2;
+        const start = top ? y + C.BRICK_H + C.QUAD + drift : y - C.QUAD * 4 - drift;
+        blocks.push({ x: left + dx, y: start + Math.random() * C.QUAD * 2 * p });
     };
-    if (i >= 2) addBlock(y - gearRand(9, 11));
-    if (i >= 1) addBlock(y + C.BRICK_H + gearRand(7, 9));
+    if (i >= 1) addBlock(false);
+    addBlock(true);
     G.rows.push({
-        i, y, gap, base, amp, speed: gearRand(0.9, 1.5), phase: Math.random() * 6.28,
-        cx: base, blocks, offset: null, scored: false, color: gearZone(i),
+        i, y, gap: C.GAP, cx: left + C.GAP / 2, blocks, scored: false, color: gearZone(i),
     });
     G.rowCount++;
     G.nextRowY += C.ROW_STEP;
@@ -6349,14 +6345,14 @@ function gearRowRects(row) {
 function gearReset() {
     const G = GEARG, C = GEAR_CFG, g = G.gear;
     Object.assign(G, {
-        score: 0, newBest: false, gates: 0, combo: 0, bestCombo: 0, perfects: 0,
+        score: 0, newBest: false, gates: 0,
         camY: 0, viewY: 0, acc: 0, time: 0, rows: [], rowCount: 0,
-        slow: 0, dyingT: 0, hitStop: 0, shake: 0, flash: 0,
-        parts: [], trail: [], texts: [], banner: null, hud: '',
+        dyingT: 0, hitStop: 0, shake: 0, flash: 0,
+        parts: [], trail: [], banner: null, hud: '',
     });
     Object.assign(g, { x: G.W / 2, y: G.viewH * C.CAM_LINE, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 });
     G.maxY = g.y;
-    G.nextRowY = g.y + 24;
+    G.nextRowY = g.y + 33.64;
     while (G.nextRowY < G.viewH + 80) gearMakeRow();
     gearUpdateHud();
 }
@@ -6368,21 +6364,12 @@ function gearBurst(x, y, color, n, speed) {
         GEARG.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, r: gearRand(0.18, 0.45), color });
     }
 }
-function gearText(x, y, text, color, size) {
-    const G = GEARG;
-    G.texts.push({ x: Math.max(5, Math.min(G.W - 5, x)), y, text, color, size: size || 17, life: 0.9 });
-}
 function gearUpdateFx(dt) {
     const G = GEARG;
     for (let i = G.parts.length - 1; i >= 0; i--) {
         const p = G.parts[i];
         p.vy -= 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
         if (p.life <= 0) G.parts.splice(i, 1);
-    }
-    for (let i = G.texts.length - 1; i >= 0; i--) {
-        const t = G.texts[i];
-        t.y += 5 * dt; t.life -= dt;
-        if (t.life <= 0) G.texts.splice(i, 1);
     }
     if (G.banner && (G.banner.life -= dt) <= 0) G.banner = null;
     G.shake = Math.max(0, G.shake - dt * 4);
@@ -6394,6 +6381,7 @@ function gearTap(left) {
     const G = GEARG, C = GEAR_CFG, g = G.gear;
     if (G.state === 'ready') G.state = 'playing';
     if (G.state !== 'playing') return;
+    if (left ? g.x <= C.R : g.x >= G.W - C.R) return;   // can't jump into the wall you're on
     g.vx = (left ? -1 : 1) * C.JUMP_VX;
     g.vy = C.JUMP_VY;
     g.spin = left ? -620 : 620;
@@ -6411,25 +6399,11 @@ function gearRectDist(x, y, rc) {
 
 
 function gearPassGate(row) {
-    const G = GEARG, C = GEAR_CFG, g = G.gear;
+    const G = GEARG, C = GEAR_CFG;
     row.scored = true;
     G.gates++;
-    const perfect = row.offset !== null && row.offset <= C.PERFECT;
-    let pts = 1;
-    if (perfect) {
-        G.combo++; G.perfects++;
-        G.bestCombo = Math.max(G.bestCombo, G.combo);
-        pts += Math.min(G.combo, 4);
-        gearText(g.x, g.y + 4, 'PERFECT +' + pts, '#d97706', 20);
-        gearBurst(row.cx, row.y + C.BRICK_H / 2, row.color.a, 18, 24);
-        G.flash = 0.22;
-        gearBuzz(18);
-    } else {
-        G.combo = 0;
-        gearText(g.x, g.y + 4, '+1', '#111827');
-    }
-    G.score += pts;
-    gearSfx('score', G.combo);
+    G.score++;
+    gearSfx('score', 0);
     if (G.gates % C.GATES_PER_ZONE === 0) {
         const z = gearZone(G.gates);
         G.banner = { title: z.name, sub: 'LEVEL ' + (G.gates / C.GATES_PER_ZONE + 1), color: z.a, life: 1.8 };
@@ -6440,45 +6414,31 @@ function gearPassGate(row) {
 
 function gearPhysics(dt) {
     const G = GEARG, C = GEAR_CFG, g = G.gear, R = C.R, Rh = R * C.HIT;
-    const apex = Math.abs(g.vy) < 11 ? C.APEX_FLOAT : 1;
-    g.vy = Math.max(-C.MAX_FALL, g.vy + C.GRAVITY * apex * dt);
-    g.vx *= Math.exp(-C.DRAG_X * dt);
+    g.vy += C.GRAVITY * dt;
     g.x += g.vx * dt;
     g.y += g.vy * dt;
 
-    // side walls bounce
-    if (g.x < R || g.x > G.W - R) {
-        const hard = Math.abs(g.vx) > 3;
-        g.x = g.x < R ? R : G.W - R;
-        g.vx = -g.vx * C.WALL_BOUNCE;
-        if (hard) {
-            g.spin = -g.spin * 0.7; g.sqv = -3.5;
-            gearBurst(g.x < G.W / 2 ? 0.2 : G.W - 0.2, g.y, gearZone(G.gates).a, 6, 12);
+    // side walls: no bounce, slide down
+    if (g.x <= R || g.x >= G.W - R) {
+        const left = g.x <= R;
+        if (g.vx !== 0) {
+            gearBurst(left ? 0.2 : G.W - 0.2, g.y, gearZone(G.gates).a, 6, 12);
             gearSfx('wall');
         }
+        g.x = left ? R : G.W - R;
+        g.vx = 0; g.spin = 0;
+        g.vy = -C.WALL_SLIDE;
     }
 
     if (g.y - R <= G.camY) { gearHit(); return; }
 
     for (let i = 0; i < G.rows.length; i++) {
         const row = G.rows[i];
-        if (!row.scored && g.y >= row.y + C.BRICK_H / 2 && row.offset === null) row.offset = Math.abs(g.x - row.cx);
-        if (!row.scored && g.y - R > row.y + C.BRICK_H) gearPassGate(row);
+        if (!row.scored && g.y + R > row.y + C.BRICK_H) gearPassGate(row);
         if (g.y + R < row.y - 14 || g.y - R > row.y + 24) continue;
 
         let hit = gearRowRects(row).some(rc => gearRectDist(g.x, g.y, rc) < Rh);
-        for (let k = 0; k < row.blocks.length; k++) {
-            const b = row.blocks[k];
-            const d = gearRectDist(g.x, g.y, [b.x, b.y, b.x + C.QUAD, b.y + C.QUAD]);
-            if (d < Rh) hit = true;
-            else if (d < Rh + 0.8) b.grazed = true;
-            else if (b.grazed && !b.done && d > Rh + 1.4) {
-                b.done = true;
-                G.score++; G.slow = 0.22;
-                gearText(g.x, g.y + 3, 'CLOSE! +1', '#db2777');
-                gearSfx('close');
-            }
-        }
+        if (row.blocks.some(b => gearRectDist(g.x, g.y, [b.x, b.y, b.x + C.QUAD, b.y + C.QUAD]) < Rh)) hit = true;
         if (hit) { gearHit(); return; }
     }
 }
@@ -6498,7 +6458,6 @@ function gearHit() {
 function gearUpdate(dt) {
     const G = GEARG, C = GEAR_CFG, g = G.gear;
     if (G.hitStop > 0) { G.hitStop -= dt; return; }
-    if (G.slow > 0) { G.slow -= dt; dt *= 0.45; }
     G.time += dt;
     gearUpdateFx(dt);
 
@@ -6507,11 +6466,6 @@ function gearUpdate(dt) {
     g.sq += g.sqv * dt;
     g.angle += g.spin * dt;
     g.spin *= Math.exp(-1.6 * dt);
-
-    for (let i = 0; i < G.rows.length; i++) {
-        const r = G.rows[i];
-        if (r.amp) r.cx = r.base + Math.sin(G.time * r.speed + r.phase) * r.amp;
-    }
 
     if (G.state === 'playing') {
         G.acc += dt;
@@ -6541,10 +6495,13 @@ function gearFinish() {
     G.state = 'over';
     gearStopLoop();
     G.newBest = G.score > G.best;
-    try {
-        if (G.newBest) { G.best = G.score; localStorage.setItem('amazingGearBest', String(G.best)); }
-        if (G.gates > G.bestGates) { G.bestGates = G.gates; localStorage.setItem('amazingGearBestGates', String(G.gates)); }
-    } catch (e) {}
+    if (G.newBest) {
+        G.best = G.bestGates = G.score;
+        try {
+            localStorage.setItem('amazingGearBest', String(G.best));
+            localStorage.setItem('amazingGearBestGates', String(G.best));
+        } catch (e) {}
+    }
     gearRefreshCardBest();
     gearDraw();
     gearShowOverlay('over');
@@ -6600,11 +6557,6 @@ function gearDraw() {
         if (sy(row.y + 26) > G.ch || sy(row.y - 16) < 0) return;
         gearRowRects(row).forEach(rc => gearDrawBrick(ctx, sx(rc[0]), sy(rc[3]), (rc[2] - rc[0]) * s, (rc[3] - rc[1]) * s, row.color.a));
         row.blocks.forEach(b => gearDrawBrick(ctx, sx(b.x), sy(b.y + C.QUAD), C.QUAD * s, C.QUAD * s, row.color.a));
-        // perfect lane marker
-        if (!row.scored) {
-            ctx.fillStyle = gearDark() ? '#334155' : '#d4d8df';
-            ctx.fillRect(sx(row.cx - C.PERFECT), sy(row.y + C.BRICK_H / 2) - dpr, C.PERFECT * 2 * s, dpr * 2);
-        }
         // high score line
         if (G.bestGates > 0 && row.i === G.bestGates) {
             const y = sy(row.y + C.BRICK_H + 3);
@@ -6636,14 +6588,6 @@ function gearDraw() {
         ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r * s * life, 0, Math.PI * 2); ctx.fill();
     });
 
-    ctx.textAlign = 'center';
-    G.texts.forEach(t => {
-        ctx.globalAlpha = Math.min(1, t.life * 2.5);
-        ctx.font = '900 ' + (t.size * dpr) + 'px Inter, system-ui, sans-serif';
-        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = gearBg(); ctx.lineJoin = 'round';
-        ctx.strokeText(t.text, sx(t.x), sy(t.y));
-        ctx.fillStyle = t.color === '#111827' ? gearInk() : t.color; ctx.fillText(t.text, sx(t.x), sy(t.y));
-    });
     ctx.globalAlpha = 1;
     ctx.restore();
 
@@ -6683,14 +6627,11 @@ function gearDrawHint(ctx) {
 // ---------- HUD ----------
 function gearUpdateHud() {
     const G = GEARG;
-    const key = G.score + ',' + G.combo;
+    const key = String(G.score);
     if (key === G.hud) return;
     G.hud = key;
-    const score = document.getElementById('gz-score'), combo = document.getElementById('gz-combo');
-    if (!score || !combo) return;
-    score.textContent = G.score;
-    combo.textContent = 'PERFECT ×' + G.combo;
-    combo.classList.toggle('show', G.combo > 1);
+    const score = document.getElementById('gz-score');
+    if (score) score.textContent = G.score;
 }
 
 function gearShowHud(v) {
@@ -6773,7 +6714,7 @@ function gearReadNumber(key) {
 
 function gearRefreshCardBest() {
     const el = document.getElementById('card-best-amazinggear');
-    if (el) el.textContent = gearReadNumber('amazingGearBest');
+    if (el) el.textContent = gearReadNumber('amazingGearBestGates');
 }
 
 // Opening the panel drops you straight into the game: the first tap starts the run.
@@ -6784,7 +6725,7 @@ function gearOpen() {
     G.ctx = G.canvas.getContext('2d');
     gearBindInput();
     gearSyncToggles();
-    G.best = gearReadNumber('amazingGearBest');
+    G.best = gearReadNumber('amazingGearBestGates');   // gates only: old bests included bonus points
     G.bestGates = gearReadNumber('amazingGearBestGates');
     gearBegin();
 }
@@ -6848,9 +6789,6 @@ function gearShowOverlay(mode) {
     if (mode === 'over') {
         $('gear-overlay-title').textContent = G.newBest ? 'NEW BEST' : 'RUN OVER';
         $('gear-overlay-best').textContent = G.best;
-        $('gz-res-gates').textContent = G.gates;
-        $('gz-res-perfects').textContent = G.perfects;
-        $('gz-res-combo').textContent = '×' + G.bestCombo;
         const next = GEAR_MEDALS.find(m => G.gates < m[0]);
         const won = GEAR_MEDALS.filter(m => G.gates >= m[0]).pop();
         $('gz-medal').textContent = won ? won[1] + ' MEDAL' : 'NO MEDAL YET';
