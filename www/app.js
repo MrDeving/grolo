@@ -6200,11 +6200,11 @@ function arcadeDrawCardPreview() {
 //  • Obstacles, jump and walls follow the original game. 1 gate = 1 point.
 //  • Side walls stop you and you slide down. Touching a block or falling = game over.
 //  • A new block colour every 10 gates. No bonuses, pickups or currency.
-//  • World is at least 34.57 units wide: taller phones just see further up.
+//  • World is always 64.28 units tall, width follows the screen, like the original.
 // ============================================================
 const GEAR_CFG = {
     H: 64.28,                 // shortest view height
-    W: 34.57,                 // view width
+    MIN_W: 26,                // only matters on extremely narrow screens
     GRAVITY: -150,
     JUMP_VX: 9.9,             // original impulse 70 / gear mass 7.07
     JUMP_VY: 62.25,           // original impulse 440 / gear mass 7.07
@@ -6385,7 +6385,7 @@ function gearTap(left) {
     g.vx = (left ? -1 : 1) * C.JUMP_VX;
     g.vy = C.JUMP_VY;
     g.spin = left ? -620 : 620;
-    g.sqv = 4.5;                                   // springy stretch
+
     gearBurst(g.x, g.y - C.R, '#cbd5e1', 5, 9);
     gearSfx('jump');
     gearBuzz(8);
@@ -6414,6 +6414,7 @@ function gearPassGate(row) {
 
 function gearPhysics(dt) {
     const G = GEARG, C = GEAR_CFG, g = G.gear, R = C.R, Rh = R * C.HIT;
+    const px = g.x, py = g.y;
     g.vy += C.GRAVITY * dt;
     g.x += g.vx * dt;
     g.y += g.vy * dt;
@@ -6437,17 +6438,27 @@ function gearPhysics(dt) {
         if (!row.scored && g.y + R > row.y + C.BRICK_H) gearPassGate(row);
         if (g.y + R < row.y - 14 || g.y - R > row.y + 24) continue;
 
-        let hit = gearRowRects(row).some(rc => gearRectDist(g.x, g.y, rc) < Rh);
-        if (row.blocks.some(b => gearRectDist(g.x, g.y, [b.x, b.y, b.x + C.QUAD, b.y + C.QUAD]) < Rh)) hit = true;
-        if (hit) { gearHit(); return; }
+        const rects = gearRowRects(row).concat(row.blocks.map(b => [b.x, b.y, b.x + C.QUAD, b.y + C.QUAD]));
+        const touches = (x, y) => rects.some(rc => gearRectDist(x, y, rc) < Rh);
+        if (touches(g.x, g.y)) {
+            // back up to the exact point of contact so the gear never sinks into a block
+            const dx = g.x - px, dy = g.y - py;
+            let lo = 0, hi = 1;
+            for (let k = 0; k < 8; k++) {
+                const m = (lo + hi) / 2;
+                if (touches(px + dx * m, py + dy * m)) hi = m; else lo = m;
+            }
+            g.x = px + dx * lo; g.y = py + dy * lo;
+            gearHit(); return;
+        }
     }
 }
 
 function gearHit() {
     const G = GEARG, g = G.gear;
     G.state = 'dying';
-    G.dyingT = 0; G.hitStop = 0.12; G.shake = 1; G.flash = 0.5;
-    g.vx = -g.vx * 0.8 || 6; g.vy = 34; g.spin = g.vx * 90;
+    G.dyingT = 0; G.hitStop = 0.1; G.shake = 1; G.flash = 0.5;
+    g.vx = 0; g.vy = 0; g.spin = 0;                // freeze, then drop, like the original
     G.trail = [];
     gearBurst(g.x, g.y, '#111827', 16, 28);
     gearBurst(g.x, g.y, gearZone(G.gates).a, 18, 20);
@@ -6461,20 +6472,13 @@ function gearUpdate(dt) {
     G.time += dt;
     gearUpdateFx(dt);
 
-    // squash & stretch spring
-    g.sqv += (-g.sq * 260 - g.sqv * 16) * dt;
-    g.sq += g.sqv * dt;
     g.angle += g.spin * dt;
     g.spin *= Math.exp(-1.6 * dt);
 
     if (G.state === 'playing') {
-        G.acc += dt;
-        let n = 0;
-        while (G.acc >= C.STEP && G.state === 'playing') {
-            gearPhysics(C.STEP);
-            G.acc -= C.STEP;
-            if (++n > 12) { G.acc = 0; break; }
-        }
+        // split the whole frame into small steps: no leftover time, no judder
+        const n = Math.max(1, Math.ceil(dt / C.STEP));
+        for (let k = 0; k < n && G.state === 'playing'; k++) gearPhysics(dt / n);
         G.trail.push([g.x, g.y]);
         if (G.trail.length > 16) G.trail.shift();
         G.maxY = Math.max(G.maxY, g.y);
@@ -6486,7 +6490,7 @@ function gearUpdate(dt) {
         g.vy += C.GRAVITY * 0.8 * dt; g.x += g.vx * dt; g.y += g.vy * dt;
         if (G.dyingT >= 0.85) gearFinish();
     }
-    G.viewY += (G.camY - G.viewY) * (1 - Math.exp(-12 * dt));
+    G.viewY = G.camY;                              // camera locked to the gear, no lag
     gearUpdateHud();
 }
 
@@ -6530,7 +6534,7 @@ function gearDrawCog(ctx, x, y, r, angleDeg, sq) {
     ctx.rotate(angleDeg * Math.PI / 180);
     ctx.fillStyle = gearInk();
     for (let i = 0; i < teeth; i++) {
-        ctx.fillRect(-r * 0.12, -r * 1.04, r * 0.24, r * 0.3);
+        ctx.fillRect(-r * 0.12, -r, r * 0.24, r * 0.3);
         ctx.rotate(Math.PI * 2 / teeth);
     }
     ctx.beginPath(); ctx.arc(0, 0, r * 0.71, 0, Math.PI * 2);
@@ -6579,7 +6583,7 @@ function gearDraw() {
     ctx.globalAlpha = 1;
 
     const bob = (G.state === 'idle' || G.state === 'ready') ? Math.sin(G.time * 3.2) * 0.45 : 0;
-    gearDrawCog(ctx, sx(g.x), sy(g.y + bob), C.R * s, g.angle, g.sq);
+    gearDrawCog(ctx, sx(g.x), sy(g.y + bob), C.R * s, g.angle, 0);
 
     G.parts.forEach(p => {
         const life = Math.max(0, p.life / p.max);
@@ -6677,8 +6681,8 @@ function gearResize() {
     c.width = Math.round(cw * dpr);
     c.height = Math.round(ch * dpr);
     G.dpr = dpr; G.cw = c.width; G.ch = c.height;
-    // fit the original width; extra screen height only shows more of the climb
-    G.s = Math.min(G.cw / GEAR_CFG.W, G.ch / GEAR_CFG.H);
+    // fill the height like the original, so speed on screen matches it
+    G.s = Math.min(G.ch / GEAR_CFG.H, G.cw / GEAR_CFG.MIN_W);
     G.W = G.cw / G.s;
     G.viewH = G.ch / G.s;
 }
@@ -6823,12 +6827,81 @@ function gearShowOverlay(mode) {
 }
 
 // ---------- lobby card preview ----------
+// A real mini run: same physics as the game, played by an autopilot that plans ahead.
+function gearPreviewSim(CW, CH) {
+    const C = GEAR_CFG, u = CH / 46, W = CW / u, H = 46;
+    const R = C.R, DT = 1 / 120, THINK = 22;          // autopilot picks a move every 22 steps
+    let rows, g, camY, nextY, plan = 0, count = 0;
+
+    function addRow() {
+        const y = nextY, left = W / 2 - C.GAP / 2 + gearRand(-9, 9);
+        const blocks = [
+            [left + gearRand(0, 1.5), y - gearRand(9, 11)],
+            [left + C.GAP - C.QUAD - gearRand(0, 1.5), y + C.BRICK_H + gearRand(7, 9)],
+        ];
+        if (Math.random() < 0.5) { const x = blocks[0][0]; blocks[0][0] = blocks[1][0]; blocks[1][0] = x; }
+        const rects = [[-4, y, left, y + C.BRICK_H], [left + C.GAP, y, W + 4, y + C.BRICK_H]]
+            .concat(blocks.map(b => [b[0], b[1], b[0] + C.QUAD, b[1] + C.QUAD]));
+        rows.push({ y, mid: left + C.GAP / 2, rects });
+        nextY += C.ROW_STEP;
+    }
+    function reset() {
+        rows = []; camY = 0; nextY = 34; count = 0; plan = 0;
+        g = { x: W / 2, y: 14, vx: 0, vy: 0 };
+        while (nextY < 160) addRow();
+    }
+    function step(s, move) {                          // move: -1 left, 1 right, 0 none
+        if (move) { s.vx = move * C.JUMP_VX; s.vy = C.JUMP_VY; }
+        s.vy += C.GRAVITY * DT; s.x += s.vx * DT; s.y += s.vy * DT;
+    }
+    function free(s, pad) {
+        if (s.x < R + pad || s.x > W - R - pad) return false;
+        return rows.every(row => Math.abs(row.y - s.y) > 20 || row.rects.every(rc => gearRectDist(s.x, s.y, rc) >= R + pad));
+    }
+    // search a few moves ahead, keeping the paths that climb well and stay lined up with the gap
+    function think() {
+        let beam = [{ s: { ...g }, first: 0, score: 0 }];
+        for (let d = 0; d < 9; d++) {
+            const next = [];
+            beam.forEach(node => [-1, 1, 0].forEach(move => {
+                const s = { ...node.s };
+                for (let k = 0; k < THINK; k++) {
+                    step(s, k ? 0 : move);
+                    if (!free(s, 0.25) || s.y < camY + R) return;
+                }
+                const gate = rows.find(r => r.y + C.BRICK_H > s.y);
+                next.push({ s, first: d ? node.first : move, score: s.y - Math.abs(s.x - (gate ? gate.mid : W / 2)) * 1.5 });
+            }));
+            if (!next.length) break;
+            next.sort((a, b) => b.score - a.score);
+            beam = next.slice(0, 60);
+        }
+        return beam[0].first;
+    }
+    reset();
+    return {
+        u, H,
+        tick() {
+            const move = count % THINK === 0 ? think() : 0;
+            count++;
+            step(g, move);
+            if (!free(g, 0) || g.y < camY + R) return reset();
+            camY = Math.max(camY, g.y - H * 0.35);
+            while (nextY < camY + 160) addRow();
+            while (rows[0].y + 30 < camY) rows.shift();
+        },
+        get gear() { return g; }, get rows() { return rows; }, get camY() { return camY; },
+    };
+}
+
 function gearDrawCardPreview() {
     const c = document.getElementById('preview-amazinggear');
     if (!c || window._gearPreviewRunning) return;
     window._gearPreviewRunning = true;
     const ctx = c.getContext('2d');
-    const CW = c.width, CH = c.height, u = CH / 36;
+    const CW = c.width, CH = c.height;
+    const sim = gearPreviewSim(CW, CH), u = sim.u;
+    let last = performance.now(), acc = 0;
 
     function frame(now) {
         const arcadeView = document.getElementById('view-arcade');
@@ -6837,18 +6910,16 @@ function gearDrawCardPreview() {
             window._gearPreviewRunning = false;
             return;
         }
-        const t = now / 1000;
+        acc += Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        while (acc >= 1 / 120) { sim.tick(); acc -= 1 / 120; }
+
+        const sy = (y) => CH - (y - sim.camY) * u;
         ctx.fillStyle = gearBg(); ctx.fillRect(0, 0, CW, CH);
-        const color = GEAR_ZONES[0].a;
-        for (let k = 0; k < 2; k++) {
-            const y = ((t * 7 * u + k * CH * 0.65) % (CH * 1.3)) - CH * 0.15;
-            gearDrawBrick(ctx, 0, y, CW / 2 - 6.5 * u, 3.931 * u, color);
-            gearDrawBrick(ctx, CW / 2 + 6.5 * u, y, CW / 2 - 6.5 * u, 3.931 * u, color);
-            gearDrawBrick(ctx, CW / 2 + (k ? -5 : 3) * u, y - 8 * u, 2.62 * u, 2.62 * u, color);
-        }
-        const hop = (t % 0.55) / 0.55;
-        const x = CW / 2 + Math.sin(t * 2.6) * 3 * u, y = CH * 0.62 - 4 * hop * (1 - hop) * 7 * u;
-        gearDrawCog(ctx, x, y, 2.4 * u, t * 220, (0.5 - hop) * 0.15);
+        sim.rows.forEach(row => row.rects.forEach(rc =>
+            gearDrawBrick(ctx, rc[0] * u, sy(rc[3]), (rc[2] - rc[0]) * u, (rc[3] - rc[1]) * u, GEAR_ZONES[0].a)));
+        const g = sim.gear;
+        gearDrawCog(ctx, g.x * u, sy(g.y), GEAR_CFG.R * u * 0.96, now * 0.3 * (g.vx < 0 ? -1 : 1), 0);
         window._gearPreviewRaf = requestAnimationFrame(frame);
     }
     window._gearPreviewRaf = requestAnimationFrame(frame);
