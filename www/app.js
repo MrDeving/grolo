@@ -6526,20 +6526,20 @@ function gearDrawBrick(ctx, x, y, w, h, color) {
 }
 
 // Black outline cog
-function gearDrawCog(ctx, x, y, r, angleDeg, sq) {
+function gearDrawCog(ctx, x, y, r, angleDeg, sq, ink = gearInk(), bg = gearBg()) {
     const teeth = 12;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1 - (sq || 0) * 0.6, 1 + (sq || 0));
     ctx.rotate(angleDeg * Math.PI / 180);
-    ctx.fillStyle = gearInk();
+    ctx.fillStyle = ink;
     for (let i = 0; i < teeth; i++) {
         ctx.fillRect(-r * 0.12, -r, r * 0.24, r * 0.3);
         ctx.rotate(Math.PI * 2 / teeth);
     }
     ctx.beginPath(); ctx.arc(0, 0, r * 0.71, 0, Math.PI * 2);
-    ctx.fillStyle = gearBg(); ctx.fill();
-    ctx.strokeStyle = gearInk(); ctx.lineWidth = r * 0.25; ctx.stroke();
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = r * 0.25; ctx.stroke();
     ctx.restore();
 }
 
@@ -6829,7 +6829,7 @@ function gearShowOverlay(mode) {
 // ---------- lobby card preview ----------
 // A real mini run: same physics as the game, played by an autopilot that plans ahead.
 function gearPreviewSim(CW, CH) {
-    const C = GEAR_CFG, u = CH / 46, W = CW / u, H = 46;
+    const C = GEAR_CFG, W = 47, u = CW / W, H = 46;
     const R = C.R, DT = 1 / 120, THINK = 22;          // autopilot picks a move every 22 steps
     let rows, g, camY, nextY, plan = 0, count = 0;
 
@@ -6901,7 +6901,8 @@ function gearDrawCardPreview() {
     const ctx = c.getContext('2d');
     const CW = c.width, CH = c.height;
     const sim = gearPreviewSim(CW, CH), u = sim.u;
-    let last = performance.now(), acc = 0;
+    let last = performance.now(), acc = 0, viewY = null, angle = 0;
+    const trail = [];
 
     function frame(now) {
         const arcadeView = document.getElementById('view-arcade');
@@ -6910,16 +6911,34 @@ function gearDrawCardPreview() {
             window._gearPreviewRunning = false;
             return;
         }
-        acc += Math.min(0.05, Math.max(0, (now - last) / 1000));
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        acc += dt * 0.65;                          // playback speed
         last = now;
-        while (acc >= 1 / 120) { sim.tick(); acc -= 1 / 120; }
+        while (acc >= 1 / 120) {
+            const prevY = sim.gear.y;
+            sim.tick(); acc -= 1 / 120;
+            if (sim.gear.y < prevY - 8) { viewY = null; trail.length = 0; }   // run restarted
+        }
 
-        const sy = (y) => CH - (y - sim.camY) * u;
-        ctx.fillStyle = gearBg(); ctx.fillRect(0, 0, CW, CH);
+        // camera: gear sits 31% up the card, followed smoothly
+        const viewH = CH / u, targetY = sim.gear.y - viewH * 0.31;
+        viewY = viewY === null ? targetY : viewY + (targetY - viewY) * (1 - Math.pow(0.5, dt * 12));
+        viewY = Math.min(sim.gear.y - 2, Math.max(sim.gear.y + 2 - viewH, viewY));
+        const sy = (y) => CH - (y - viewY) * u;
+        ctx.fillStyle = '#0b0f1a'; ctx.fillRect(0, 0, CW, CH);
         sim.rows.forEach(row => row.rects.forEach(rc =>
             gearDrawBrick(ctx, rc[0] * u, sy(rc[3]), (rc[2] - rc[0]) * u, (rc[3] - rc[1]) * u, GEAR_ZONES[0].a)));
         const g = sim.gear;
-        gearDrawCog(ctx, g.x * u, sy(g.y), GEAR_CFG.R * u * 0.96, now * 0.3 * (g.vx < 0 ? -1 : 1), 0);
+        trail.push([g.x, g.y]);
+        if (trail.length > 10) trail.shift();
+        ctx.fillStyle = GEAR_ZONES[0].a;
+        trail.forEach((p, i) => {
+            ctx.globalAlpha = 0.35 * i / trail.length;
+            ctx.beginPath(); ctx.arc(p[0] * u, sy(p[1]), GEAR_CFG.R * u * 0.6 * i / trail.length, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        angle += dt * 900 * (g.vx < 0 ? -1 : 1);
+        gearDrawCog(ctx, g.x * u, sy(g.y), GEAR_CFG.R * u * 0.96 * 1.05, angle, 0, '#f8fafc', '#0b0f1a');
         window._gearPreviewRaf = requestAnimationFrame(frame);
     }
     window._gearPreviewRaf = requestAnimationFrame(frame);

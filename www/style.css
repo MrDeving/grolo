@@ -3134,7 +3134,7 @@ button.sci-fi-btn.filter-opt.active {
 
 /* Lobby hero card */
 .arcade-game-card.gz-hero { grid-column: 1 / -1; }
-.gz-hero .arcade-card-preview { height: auto; aspect-ratio: 17 / 9; }
+.gz-hero .arcade-card-preview { height: auto; aspect-ratio: 5 / 4; }
 .gz-hero .arcade-card-name { font-size: 18px; }
 .gz-hero .arcade-card-play-btn { padding: 12px 0; background: #fff; border-color: #fff; color: #0b1220; text-shadow: none; border-radius: 999px; }
 .gz-hero:active { transform: scale(0.98); }
