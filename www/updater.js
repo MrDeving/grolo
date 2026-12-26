@@ -78,7 +78,7 @@
         if (waitingForPermission) status('Turn on "Allow from this source", then come back.');
     }
 
-    async function run(resume) {
+    async function run(resume, attach) {
         const mine = job;
         mine.state = 'running';
         mine.stop = null;
@@ -89,12 +89,13 @@
                 if (job === mine && mine.state === 'running') drawBar();
             });
             drawBar();
-            const res = await plugin.download({ url: mine.rel.url, resume: resume });
+            const res = await plugin.download({ url: mine.rel.url, name: mine.rel.name, build: mine.rel.build, resume: resume, attach: !!attach });
             if (job !== mine) return;
             if (mine.stop === 'cancel') { plugin.cancel(); finish('Download cancelled.'); return; }
             if (res && res.state === 'paused') { mine.state = 'paused'; drawBar(); return; }
-            finish('Downloaded. Confirm the install.');
-            await openInstaller();
+            if (res && res.state === 'cancelled') { finish('Download cancelled.'); return; }
+            finish('Download finished.');
+            showReady(mine.rel);
         } catch (e) {
             if (job !== mine) { status('Update failed: ' + e.message); return; }
             if (mine.stop === 'cancel') { finish('Download cancelled.'); return; }
@@ -106,11 +107,51 @@
         }
     }
 
-    function install(rel) {
+    async function install(rel) {
         if (job) { sysAlert('A download is already open. Cancel it first.', { title: 'UPDATE' }); return; }
+        try {
+            const s = await plugin.state();
+            if (s.state === 'done' && s.build === rel.build) { showReady(rel); return; }
+            const notes = Capacitor.Plugins.LocalNotifications;
+            if (notes) await notes.requestPermissions(); // needed for the progress notification
+        } catch (e) {}
+        if (job) return;
         job = { rel: rel, percent: 0, state: 'running', stop: null };
         run(false);
     }
+
+    function showReady(rel) {
+        queuePopup('update', done => {
+            new Promise(resolve => {
+                _openSysDialog({
+                    title: 'DOWNLOAD FINISHED', msg: rel.name + ' is ready to install.', icon: 'info', color: 'blue', resolve,
+                    buttons: [
+                        { label: 'Install now', cls: '', resolve: 'now' },
+                        { label: 'Later', cls: '', resolve: 'later' }
+                    ]
+                });
+                const later = document.querySelectorAll('#sys-dialog-overlay .sl-btn-row button')[1];
+                if (later) later.classList.add('sl-btn-cancel');
+            }).then(choice => {
+                done();
+                if (choice === 'now') openInstaller().catch(() => status('Could not open the installer.'));
+            });
+        });
+    }
+
+    // Reopened the app: pick up a running, paused or finished download
+    async function restore() {
+        try {
+            const s = await plugin.state();
+            if (job || s.state === 'none') return;
+            const rel = { url: s.url, name: s.name, build: s.build };
+            if (s.state === 'done') return showReady(rel);
+            job = { rel: rel, percent: s.percent, state: s.state, stop: null };
+            if (s.state === 'running') run(false, true);
+            else drawBar();
+        } catch (e) {}
+    }
+    setTimeout(restore, 1500);
 
     const popupOff = () => localStorage.getItem('updNoPopup') === '1';
     function showPopupSetting() {
@@ -188,6 +229,7 @@
     // On app start: offer a new version
     setTimeout(async () => {
         try {
+            if ((await plugin.state()).state !== 'none') return;
             const rel = (await newerBuilds()).list[0];
             if (!rel || popupOff()) return;
             queuePopup('update', done => {

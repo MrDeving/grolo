@@ -38,79 +38,121 @@ public class AppUpdaterPlugin extends Plugin {
         }
     }
 
-    private volatile String stop = null; // "paused" or "cancelled"
+    private PluginCall waiting;
 
-    private File part() { return new File(getContext().getCacheDir(), "update.apk.part"); }
+    @Override
+    public void load() {
+        UpdateService.listener = new UpdateService.Listener() {
+            @Override
+            public void progress(int percent) {
+                JSObject p = new JSObject();
+                p.put("percent", percent);
+                notifyListeners("progress", p);
+            }
 
-    @PluginMethod
-    public void pause(PluginCall call) {
-        stop = "paused";
-        call.resolve();
+            @Override
+            public void end(String state, String error) {
+                PluginCall call = waiting;
+                waiting = null;
+                if (call == null) return;
+                if ("error".equals(state)) call.reject(error);
+                else resolveState(call, state);
+            }
+        };
     }
 
-    @PluginMethod
-    public void cancel(PluginCall call) {
-        stop = "cancelled";
-        part().delete();
-        call.resolve();
-    }
-
-    private void finished(PluginCall call, String state) {
-        if ("cancelled".equals(state)) part().delete();
+    private void resolveState(PluginCall call, String state) {
         JSObject ret = new JSObject();
         ret.put("state", state);
         call.resolve(ret);
     }
 
+    private long installedBuild() throws Exception {
+        PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+        return Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : (long) pi.versionCode;
+    }
+
+    // Build number of a downloaded APK that is newer than this app, or 0. Old ones are removed.
+    private long readyBuild() {
+        if (!apk().exists()) return 0;
+        try {
+            PackageInfo pi = getContext().getPackageManager().getPackageArchiveInfo(apk().getPath(), 0);
+            if (pi != null) {
+                long build = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : (long) pi.versionCode;
+                if (build > installedBuild()) return build;
+            }
+        } catch (Exception e) {}
+        apk().delete();
+        return 0;
+    }
+
+    @PluginMethod
+    public void state(PluginCall call) {
+        android.content.SharedPreferences p = UpdateService.prefs(getContext());
+        File part = UpdateService.part(getContext());
+        String url = p.getString("url", "");
+        JSObject ret = new JSObject();
+        ret.put("url", url);
+        ret.put("name", p.getString("name", "Update"));
+        ret.put("build", p.getLong("build", 0));
+        long total = p.getLong("total", 0);
+        ret.put("percent", total > 0 ? part.length() * 100 / total : 0);
+        UpdateService.Job job = UpdateService.current;
+        long ready = UpdateService.running() ? 0 : readyBuild();
+        if (UpdateService.running()) {
+            ret.put("state", "running");
+            ret.put("percent", job.percent);
+        } else if (ready > 0) {
+            ret.put("state", "done");
+            ret.put("build", ready);
+        } else if (part.exists() && !url.isEmpty()) {
+            ret.put("state", "paused");
+        } else {
+            ret.put("state", "none");
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void pause(PluginCall call) {
+        UpdateService.pause();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        UpdateService.cancel(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void download(PluginCall call) {
-        final String url = call.getString("url", "");
-        final boolean resume = Boolean.TRUE.equals(call.getBoolean("resume", false));
-        if (!url.startsWith(ALLOWED)) { call.reject("Unknown download address"); return; }
-        stop = null;
-        new Thread(() -> {
-            HttpURLConnection con = null;
-            try {
-                File part = part();
-                long have = resume && part.exists() ? part.length() : 0;
-                con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(20000);
-                con.setReadTimeout(30000);
-                if (have > 0) con.setRequestProperty("Range", "bytes=" + have + "-");
-                int code = con.getResponseCode();
-                if (code != 200 && code != 206) { part.delete(); throw new Exception("Server answered " + code); }
-                if (code == 200) have = 0; // server sent the whole file again
-                long length = con.getContentLength();
-                long total = length > 0 ? have + length : 0;
-                long done = have;
-                int last = -1;
-                try (InputStream in = con.getInputStream(); OutputStream out = new FileOutputStream(part, have > 0)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while (stop == null && (n = in.read(buf)) != -1) {
-                        out.write(buf, 0, n);
-                        done += n;
-                        int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                        if (pct != last) {
-                            last = pct;
-                            JSObject p = new JSObject();
-                            p.put("percent", pct);
-                            notifyListeners("progress", p);
-                        }
-                    }
-                }
-                if (stop != null) { finished(call, stop); return; }
-                if (total > 0 && done != total) throw new Exception("Download was cut off");
-                apk().delete();
-                if (!part.renameTo(apk())) throw new Exception("Could not save the file");
-                finished(call, "done");
-            } catch (Exception e) {
-                if (stop != null) finished(call, stop);
-                else call.reject(e.getMessage() != null ? e.getMessage() : "Download failed");
-            } finally {
-                if (con != null) con.disconnect();
+        if (Boolean.TRUE.equals(call.getBoolean("attach", false))) {
+            // The app was reopened: follow the download that is already running
+            waiting = call;
+            if (!UpdateService.running()) {
+                waiting = null;
+                resolveState(call, readyBuild() > 0 ? "done" : "paused");
             }
-        }).start();
+            return;
+        }
+        String url = call.getString("url", "");
+        if (!url.startsWith(ALLOWED)) { call.reject("Unknown download address"); return; }
+        UpdateService.prefs(getContext()).edit()
+            .putString("url", url)
+            .putString("name", call.getString("name", "Update"))
+            .putLong("build", call.getData().optLong("build", 0))
+            .apply();
+        Intent i = new Intent(getContext(), UpdateService.class);
+        i.putExtra("url", url);
+        i.putExtra("resume", Boolean.TRUE.equals(call.getBoolean("resume", false)));
+        try {
+            waiting = call;
+            androidx.core.content.ContextCompat.startForegroundService(getContext(), i);
+        } catch (Exception e) {
+            waiting = null;
+            call.reject("Could not start the download");
+        }
     }
 
     @PluginMethod
@@ -130,6 +172,7 @@ public class AppUpdaterPlugin extends Plugin {
                 i.setDataAndType(uri, "application/vnd.android.package-archive");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 getContext().startActivity(i);
+                UpdateService.clearResult(getContext());
             }
             call.resolve(ret);
         } catch (Exception e) {

@@ -226,6 +226,10 @@ jobs:
           DIR=android/app/src/main/java/com/couchlabs/grolo
           MANIFEST=android/app/src/main/AndroidManifest.xml
           cp native/AppUpdaterPlugin.java $DIR/
+          cp native/UpdateService.java $DIR/
+          sed -i 's#</application>#    <service android:name="com.couchlabs.grolo.UpdateService" android:exported="false" android:foregroundServiceType="dataSync" />\n    </application>#' $MANIFEST
+          sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />' $MANIFEST
+          grep -q 'UpdateService' $MANIFEST
           sed -i 's/registerPlugin(AppSplashPlugin.class);/&\n        registerPlugin(AppUpdaterPlugin.class);/' $DIR/MainActivity.java
           sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />' $MANIFEST
           grep -q 'AppUpdaterPlugin' $DIR/MainActivity.java
