@@ -2740,7 +2740,7 @@ button.sci-fi-btn.filter-opt.active {
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 0 20px 20px 20px;
+    padding: calc(48px + env(safe-area-inset-top, 0px)) 20px 20px 20px;
     flex-shrink: 0;
 }
 .arcade-lobby-title {
@@ -3133,10 +3133,10 @@ button.sci-fi-btn.filter-opt.active {
 .gz-dark .gz-medal-card .gz-track { background: #334155; }
 
 /* Lobby hero card */
-.arcade-game-card.gz-hero { grid-column: 1 / -1; }
-.gz-hero .arcade-card-preview { height: auto; aspect-ratio: 5 / 4; }
-.gz-hero .arcade-card-name { font-size: 18px; }
-.gz-hero .arcade-card-play-btn { padding: 12px 0; background: #fff; border-color: #fff; color: #0b1220; text-shadow: none; border-radius: 999px; }
+.arcade-game-card .arcade-card-name { font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+.gz-hero .arcade-card-preview { height: 100px; }
+
+.gz-hero .arcade-card-play-btn { background: #fff; border-color: #fff; color: #0b1220; text-shadow: none; border-radius: 999px; }
 .gz-hero:active { transform: scale(0.98); }
 .gz-hero:active .arcade-card-play-btn { background: #e2e8f0; }
 

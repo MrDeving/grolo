@@ -171,7 +171,8 @@
         const f = F[tab], quests = questsOf(tab);
         const item = (cmd, icon, label, on, count = '', extra = '') =>
             `<button class="cat-chip ${on ? 'on' : ''}" data-cat="${cmd}" ${extra}>${ico(icon, 16)}<span>${esc(label)}</span><b>${count}</b></button>`;
-        const modes = MODES.map(([m, label, i]) => item('mode:' + m, i, label, f.mode === m)).join('');
+        const modes = MODES.map(([m, label, i]) => item('mode:' + m, i, label, f.mode === m,
+            m === 'untagged' ? quests.filter(q => !catsOf(q).length).length : '')).join('');
         const list = cats().map(c => item('pick:' + c.id, c.icon, c.name, f.mode === 'pick' && f.ids.includes(c.id),
             quests.filter(q => catsOf(q).some(x => x.id === c.id)).length, `style="--c:${c.color}" data-hold="${c.id}"`)).join('');
         return `<div class="cat-side-list">${modes}<span class="cat-sep"></span>${list}</div><span class="cat-sep"></span>

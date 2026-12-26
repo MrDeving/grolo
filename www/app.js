@@ -6004,6 +6004,8 @@ function arcadeOnEnter() {
     // GAMES counter = playable (unlocked) games
     const countEl = document.getElementById('arcade-game-count');
     if (countEl) countEl.textContent = Object.values(ARCADE_GAMES).filter(g => !g.locked).length;
+    // The whole arcade tab is fullscreen (status + navigation bars hidden)
+    if (document.getElementById('view-arcade')?.classList.contains('active')) arcadeSetFullscreen(true);
     // Draw card preview animations
     arcadeDrawCardPreview();
     gearDrawCardPreview();
@@ -6017,7 +6019,7 @@ function arcadeOnExit() {
     gearStop();
     // Also close the game panel if open
     const panel = document.getElementById('arcade-game-panel');
-    if (panel && panel.classList.contains('open')) arcadeSetFullscreen(false);
+    arcadeSetFullscreen(false);
     if (panel) panel.classList.remove('open');
 }
 
@@ -6101,8 +6103,8 @@ function arcadeCloseGame() {
         cancelAnimationFrame(_arcadeLoop);
     }
     gearStop();
-    // Slide panel back down (and leave fullscreen)
-    arcadeSetFullscreen(false);
+    // Slide panel back down (the lobby stays fullscreen)
+    arcadeSetFullscreen(true);
     const panel = document.getElementById('arcade-game-panel');
     if (panel) panel.classList.remove('open');
 
