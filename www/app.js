@@ -365,6 +365,11 @@ document.addEventListener('DOMContentLoaded', () => {
             { id: 'theme-studio',              close: () => closeThemeStudio() }
         ];
 
+        if (document.getElementById('gear-levels')) {
+            gearHideLevels();
+            return true;
+        }
+
         // 0) Arcade game open: back closes the game, not the whole arcade tab
         const arcadePanel = document.getElementById('arcade-game-panel');
         if (arcadePanel && arcadePanel.classList.contains('open')) {
@@ -6017,6 +6022,7 @@ function arcadeOnExit() {
         cancelAnimationFrame(_arcadeLoop);
     }
     gearStop();
+    gearHideLevels();
     // Also close the game panel if open
     const panel = document.getElementById('arcade-game-panel');
     arcadeSetFullscreen(false);
@@ -6231,7 +6237,8 @@ const GEAR_ZONES = [
     { name: 'MINT',   a: '#3fcf9e' },
 ];
 
-const GEAR_MEDALS = [[10, 'BRONZE', '#d08a5b'], [25, 'SILVER', '#cbd5e1'], [50, 'GOLD', '#fbbf24'], [100, 'PLATINUM', '#67e8f9']];
+const GEAR_MEDALS = [[10, 'BRONZE', '#d08a5b'], [25, 'SILVER', '#cbd5e1'], [50, 'GOLD', '#fbbf24'], [100, 'PLATINUM', '#67e8f9'],
+    [150, 'DIAMOND', '#60a5fa'], [200, 'MASTER', '#a855f7'], [300, 'GRANDMASTER', '#ef4444'], [500, 'LEGEND', '#f97316']];
 
 const GEARG = {
     canvas: null, ctx: null, dpr: 1,
@@ -6352,6 +6359,8 @@ function gearReset() {
         dyingT: 0, hitStop: 0, shake: 0, flash: 0,
         parts: [], trail: [], banner: null, hud: '',
     });
+    // level select: start as if the earlier gates were already passed
+    G.gates = G.score = G.rowCount = G.startLevel ? (G.startLevel - 1) * C.GATES_PER_ZONE : 0;
     Object.assign(g, { x: G.W / 2, y: G.viewH * C.CAM_LINE, vx: 0, vy: 0, angle: 0, spin: 0, sq: 0, sqv: 0 });
     G.maxY = g.y;
     G.nextRowY = g.y + 33.64;
@@ -6500,7 +6509,7 @@ function gearFinish() {
     const G = GEARG, C = GEAR_CFG;
     G.state = 'over';
     gearStopLoop();
-    G.newBest = G.score > G.best;
+    G.newBest = !G.startLevel && G.score > G.best;   // level-select runs never save
     if (G.newBest) {
         G.best = G.bestGates = G.score;
         try {
@@ -6723,6 +6732,42 @@ function gearRefreshCardBest() {
     if (el) el.textContent = gearReadNumber('amazingGearBestGates');
 }
 
+// ---------- level select (tap the ARCADE title) ----------
+let _gearNextLevel = 0;   // 0 = regular run
+
+function gearHideLevels() {
+    const el = document.getElementById('gear-levels');
+    if (el) el.remove();
+}
+
+function gearShowLevels() {
+    gearHideLevels();
+    const ov = document.createElement('div');
+    ov.id = 'gear-levels';
+    ov.className = 'gz-overlay show' + (gearDark() ? ' gz-dark' : '');
+    ov.style.cssText = 'position:fixed;z-index:10000;';
+    ov.onclick = (e) => { if (e.target === ov) gearHideLevels(); };
+    ov.innerHTML = '<div class="gz-sheet" style="transform:none;">' +
+        '<div class="gz-title">SELECT LEVEL</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;"></div>' +
+        '<button class="gz-btn">CANCEL</button></div>';
+    const grid = ov.querySelector('.gz-sheet > div:nth-child(2)');
+    for (let level = 1; level <= 20; level++) {
+        const b = document.createElement('button');
+        b.className = 'gz-btn';
+        b.style.padding = '14px 0';
+        b.textContent = level;
+        b.onclick = () => {
+            gearHideLevels();
+            _gearNextLevel = level;
+            arcadeOpenGame('amazinggear');
+        };
+        grid.appendChild(b);
+    }
+    ov.querySelector('.gz-sheet > button').onclick = gearHideLevels;
+    document.body.appendChild(ov);
+}
+
 // Opening the panel drops you straight into the game: the first tap starts the run.
 function gearOpen() {
     const G = GEARG;
@@ -6733,6 +6778,8 @@ function gearOpen() {
     gearSyncToggles();
     G.best = gearReadNumber('amazingGearBestGates');   // gates only: old bests included bonus points
     G.bestGates = gearReadNumber('amazingGearBestGates');
+    G.startLevel = _gearNextLevel;
+    _gearNextLevel = 0;
     gearBegin();
 }
 
@@ -6793,7 +6840,8 @@ function gearShowOverlay(mode) {
     ov.setAttribute('data-mode', mode);
 
     if (mode === 'over') {
-        $('gear-overlay-title').textContent = G.newBest ? 'NEW BEST' : 'RUN OVER';
+        $('gear-overlay-title').textContent = G.startLevel ? 'LEVEL ' + G.startLevel + ' RUN' : G.newBest ? 'NEW BEST' : 'RUN OVER';
+        ov.querySelector('.gz-medal-card').style.display = G.startLevel ? 'none' : '';
         $('gear-overlay-best').textContent = G.best;
         const next = GEAR_MEDALS.find(m => G.gates < m[0]);
         const won = GEAR_MEDALS.filter(m => G.gates >= m[0]).pop();

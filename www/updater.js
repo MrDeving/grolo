@@ -44,14 +44,16 @@
         if (job.state === 'paused') return run(true);
         job.stop = 'pause';
         plugin.pause();
+        job.state = 'paused'; // update the bar right away
+        drawBar();
     }
 
     function cancelDownload() {
         if (!job) return;
-        const running = job.state === 'running';
+
         job.stop = 'cancel';
         plugin.cancel();
-        if (!running) finish('Download cancelled.');
+        finish('Download cancelled.'); // close the bar right away
     }
 
     function finish(message) {
@@ -89,6 +91,7 @@
                 if (job === mine && mine.state === 'running') drawBar();
             });
             drawBar();
+            if (job !== mine || mine.stop) return; // paused or cancelled before it started
             const res = await plugin.download({ url: mine.rel.url, name: mine.rel.name, build: mine.rel.build, resume: resume, attach: !!attach });
             if (job !== mine) return;
             if (mine.stop === 'cancel') { plugin.cancel(); finish('Download cancelled.'); return; }
