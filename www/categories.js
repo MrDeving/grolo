@@ -35,7 +35,15 @@
     const cat = id => cats().find(c => c.id === id);
     const catsOf = q => { const ids = Array.isArray(q.categories) ? q.categories : [q.category]; return cats().filter(c => ids.includes(c.id)); };
     const isDaily = q => q.type === 'daily' || !q.type;
-    const questsOf = tab => systemState.quests.filter(q => isDaily(q) === (tab === 'home'));
+    // the tasks behind the chip numbers: unfinished ones that match the list's current filter
+    const questsOf = tab => systemState.quests.filter(q => {
+        if (isDaily(q) !== (tab === 'home')) return false;
+        const view = filters[tab];
+        if (view === 'done') return !!q.completed;
+        if (q.completed) return false;
+        if (tab === 'home') return view === 'all' || isQuestActiveOnDate(q, getGameDate());
+        return view !== 'scheduled' || !!(q.dueDate || (q.reminders && q.reminders.length));
+    });
     const matches = (q, f) => {
         const mine = catsOf(q), c = mine.length;
         if (f.mode === 'tagged') return !!c;

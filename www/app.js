@@ -166,7 +166,7 @@ function _openSysDialog({ title, msg, icon, color, buttons, resolve }) {
 
 // ==========================================
 // We define how much XP it takes to gain 1 Level. (You can change this later!)
-const DONE_QUEST_LIMIT = 30; // Max completed normal quests stored at once
+const DONE_QUEST_LIMIT = 150; // Max completed normal quests stored at once
 const XP_PER_LEVEL = 500; // Legacy fallback, do not remove
 const RANK_XP = [300, 500, 800, 1200, 1800, 2500]; // XP per level inside each rank (E,D,C,B,A,S)
 
@@ -1765,7 +1765,7 @@ function toggleQuest(id) {
             levelUpSound.currentTime = 0;
             levelUpSound.play().catch(e => console.log("Audio blocked"));
 
-            // --- DONE QUEST CAP: Enforce 30-task limit for completed normal quests ---
+            // --- DONE QUEST CAP: Enforce DONE_QUEST_LIMIT for completed normal quests ---
             const doneNormalQuests = systemState.quests.filter(q => q.type === 'normal' && q.completed);
             if (doneNormalQuests.length > DONE_QUEST_LIMIT) {
                 // Find the oldest completed normal quest (lowest id = oldest)
