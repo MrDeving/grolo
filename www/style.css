@@ -3054,6 +3054,10 @@ button.sci-fi-btn.filter-opt.active {
     -webkit-tap-highlight-color: transparent;
 }
 .gear-pause-btn:active { transform: scale(0.92); }
+/* bottom-left corner, out of the way of the gates */
+.gear-pause-btn { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); opacity: 0.75; }
+/* invisible tap area, much wider than the circle */
+.gear-pause-btn::after { content: ''; position: absolute; inset: -22px; }
 
 /* Pause / results bottom sheet */
 .gz-overlay {

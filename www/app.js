@@ -698,8 +698,22 @@ function checkSnoozes() {
         if (q && !q.completed) triggerSystemAlert(q);
     });
 }
+function getSnoozePresets() {
+    let a = [];
+    try { a = JSON.parse(localStorage.getItem('snoozePresets') || '[]'); } catch (e) {}
+    return [5, 10, 15].map((d, i) => (Array.isArray(a) && a[i] >= 1 && a[i] <= 180) ? Math.round(a[i]) : d);
+}
+function setSnoozePreset(i, value) {
+    const presets = getSnoozePresets();
+    const n = Math.min(180, Math.max(1, parseInt(value, 10) || presets[i]));
+    const wasDefault = getSnoozeMins() === presets[i];
+    presets[i] = n;
+    try { localStorage.setItem('snoozePresets', JSON.stringify(presets)); } catch (e) {}
+    if (wasDefault) setSnoozeMins(n); else updateSnoozeUI();
+    if (window.syncAlarmTheme) window.syncAlarmTheme(); // tells the alarm screen
+}
 function getSnoozeMins() {
-    try { const n = parseInt(localStorage.getItem('snoozeMins'), 10); return [5, 10, 15].includes(n) ? n : 10; } catch (e) { return 10; }
+    try { const n = parseInt(localStorage.getItem('snoozeMins'), 10), p = getSnoozePresets(); return p.includes(n) ? n : p[1]; } catch (e) { return 10; }
 }
 function setSnoozeMins(n) {
     try { localStorage.setItem('snoozeMins', String(n)); } catch (e) {}
@@ -707,9 +721,15 @@ function setSnoozeMins(n) {
 }
 function updateSnoozeUI() {
     const cur = getSnoozeMins();
-    [5, 10, 15].forEach(n => {
+    const presets = getSnoozePresets();
+    [5, 10, 15].forEach((n, i) => {
+        const mins = presets[i];
+        const input = document.getElementById('snz-edit-' + i);
+        if (input) input.value = mins;
+        const popup = document.querySelectorAll('.notif-snooze-btn')[i];
+        if (popup) { popup.textContent = mins + 'M'; popup.onclick = () => snoozeFromNotification(mins); }
         const b = document.getElementById('snz-' + n);
-        if (b) b.classList.toggle('outline', n !== cur);
+        if (b) { b.textContent = mins + ' MIN'; b.onclick = () => setSnoozeMins(mins); b.classList.toggle('outline', mins !== cur); }
     });
     const hint = document.getElementById('snz-hint');
     if (hint) hint.textContent = 'The SNOOZE button on a reminder notification delays it by ' + cur + ' minutes.';
@@ -1024,6 +1044,7 @@ function _nextUpEmptyState() {
     closeNextUpList();
 }
 function updateNextUpBanner() {
+    if (gearIsActive()) return;
     if (!window._nuFirst) { window._nuFirst = 1; setTimeout(function () { document.dispatchEvent(new Event('nextup-ready')); }, 0); }
     _updateNextUpBanner();
     try { _nextUpEmptyState(); } catch (e) {}
@@ -1323,6 +1344,7 @@ function _oldReminderCountdownInfo(quest) {
 }
 
 function updateReminderCountdowns() {
+    if (gearIsActive()) return;
     document.querySelectorAll('.rem-countdown').forEach(el => {
         const q = systemState.quests.find(x => x.id == el.getAttribute('data-qid'));
         if (!q) return;
@@ -3501,7 +3523,8 @@ window.syncAlarmTheme = function () {
                 edge: _cssArgb(v('--t-edge'), '#1fffffff'),
                 text: _cssArgb(v('--t-text'), '#fff1f7fb'),
                 muted: _cssArgb(v('--t-muted'), '#ff9fb3c8'),
-                radius: parseInt(v('--r-md'), 10) || 16
+                radius: parseInt(v('--r-md'), 10) || 16,
+                snooze: getSnoozePresets()
             };
             const sig = JSON.stringify(theme);
             if (sig === _lastAlarmThemeSig) return;
@@ -4520,7 +4543,7 @@ async function applyWidgetActions() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyWidgetActions(); });
 // Picks up "COMPLETE" pressed on an alarm while the app is already open
-setInterval(() => { if (!document.hidden) applyWidgetActions(); }, 4000);
+setInterval(() => { if (!document.hidden && !gearIsActive()) applyWidgetActions(); }, 4000);
 
 // Universal Data Patcher (Ensures old saves NEVER break new versions)
 function sanitizeSystemState(loadedState) {
@@ -4550,7 +4573,7 @@ function loadGameState() {
 
 // 7. Export Data (Direct Native File System Save)
 const SETTING_KEYS = ['ariseTheme', 'ariseWidgetTheme', 'ariseDesign', 'cardTheme', 'catFilter_home', 'catFilter_quests', 'catRail', 'catStyle',
-    'filter_home', 'filter_quests', 'hudStats', 'nextUpBanner', 'nextUpMode', 'reminderCountdown', 'reminderMode', 'snoozeMins',
+    'filter_home', 'filter_quests', 'hudStats', 'nextUpBanner', 'nextUpMode', 'reminderCountdown', 'reminderMode', 'snoozeMins', 'snoozePresets',
     'sortSoonest', 'resetTime', 'amazingGearBest', 'amazingGearBestGates', 'gearSound', 'gearHaptics', 'gearDark', 'arcadeBestScore'];
 function collectSettings() {
     const out = {};

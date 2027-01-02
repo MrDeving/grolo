@@ -316,7 +316,8 @@ html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transit
 
     function loop(now) {
         if (document.hidden) { running = false; return; }
-        if (now - last < 32) { requestAnimationFrame(loop); return; }
+        // no background effects while a game covers them
+        if (now - last < 32 || document.querySelector('#arcade-game-panel.open')) { requestAnimationFrame(loop); return; }
         const dt = Math.min((now - last) / 1000, .1) * (.3 + S.speed / 50 * .9); last = now; tAcc += dt;
         ctx.clearRect(0, 0, W, H);
         const light = D.mode === 'light', h = D.h, s = D.t.S, l = D.t.L;

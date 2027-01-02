@@ -165,6 +165,16 @@ jobs:
                   registerPlugin(AppSplashPlugin.class);
                   super.onCreate(savedInstanceState);
                   splash.setKeepOnScreenCondition(() -> holdSplash); // the content view exists now
+                  // Ask for the screen's highest refresh rate (some phones hold apps at 60 Hz)
+                  android.view.Display display = getWindowManager().getDefaultDisplay();
+                  android.view.Display.Mode now = display.getMode(), best = now;
+                  for (android.view.Display.Mode m : display.getSupportedModes()) {
+                      if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                              && m.getRefreshRate() > best.getRefreshRate()) best = m;
+                  }
+                  android.view.WindowManager.LayoutParams attrs = getWindow().getAttributes();
+                  attrs.preferredDisplayModeId = best.getModeId();
+                  getWindow().setAttributes(attrs);
                   // Edge-to-edge: transparent status + navigation bars, app draws behind them
                   androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
                   getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
@@ -3571,7 +3581,7 @@ jobs:
                   String act = intent.getAction();
                   if (ACTION_SILENCE.equals(act)) { silence(); return START_NOT_STICKY; }
                   if (ACTION_STOP.equals(act)) { stopRinging(); return START_NOT_STICKY; }
-                  if (ACTION_SNOOZE.equals(act)) { snooze(intent.getIntExtra("minutes", SNOOZE_MIN)); stopRinging(); return START_NOT_STICKY; }
+                  if (ACTION_SNOOZE.equals(act)) { snooze(intent.getIntExtra("minutes", firstPreset())); stopRinging(); return START_NOT_STICKY; }
                   if (ACTION_COMPLETE.equals(act)) { complete(); stopRinging(); return START_NOT_STICKY; }
 
                   curId = intent.getIntExtra("id", 0);
@@ -3583,6 +3593,15 @@ jobs:
               }
 
               private static String nz(String s) { return s == null ? "" : s; }
+
+              // The notification's SNOOZE button uses the first preset from Settings.
+              private int firstPreset() {
+                  try {
+                      String raw = AlarmScheduler.prefs(this).getString("theme", "{}");
+                      return new org.json.JSONObject(raw).getJSONArray("snooze").getInt(0);
+                  } catch (Throwable ignored) {}
+                  return SNOOZE_MIN;
+              }
 
               private PendingIntent svcPi(String action, int req) {
                   Intent i = new Intent(this, AlarmService.class).setAction(action);
@@ -4467,6 +4486,8 @@ jobs:
                   rowp.topMargin = dp(8);
                   colm.addView(row, rowp);
                   int[] mins = {5, 10, 15};
+                  org.json.JSONArray saved = theme.optJSONArray("snooze");
+                  if (saved != null) for (int k = 0; k < mins.length; k++) mins[k] = saved.optInt(k, mins[k]);
                   for (int k = 0; k < mins.length; k++) {
                       Button sb = styledBtn(mins[k] + " min", withAlpha(gold, 0x14), withAlpha(gold, 0x73), gold, 18);
                       bind(sb, AlarmService.ACTION_SNOOZE, mins[k]);

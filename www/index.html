@@ -464,6 +464,12 @@
                         <button id="snz-15" class="sci-fi-btn outline" style="flex:1;padding-left:6px;padding-right:6px;" onclick="setSnoozeMins(15)">15 MIN</button>
                     </div>
                     <div id="snz-hint" style="font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4;"></div>
+                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:2px;text-align:center;">EDIT PRESETS (MINUTES)</div>
+                    <div style="display:flex;gap:8px;">
+                        <input id="snz-edit-0" type="number" inputmode="numeric" min="1" max="180" aria-label="Snooze preset 1" onchange="setSnoozePreset(0,this.value)" style="flex:1;min-width:0;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--neon-blue);background:transparent;color:inherit;">
+                        <input id="snz-edit-1" type="number" inputmode="numeric" min="1" max="180" aria-label="Snooze preset 2" onchange="setSnoozePreset(1,this.value)" style="flex:1;min-width:0;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--neon-blue);background:transparent;color:inherit;">
+                        <input id="snz-edit-2" type="number" inputmode="numeric" min="1" max="180" aria-label="Snooze preset 3" onchange="setSnoozePreset(2,this.value)" style="flex:1;min-width:0;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--neon-blue);background:transparent;color:inherit;">
+                    </div>
                 </div>
                 <!-- App Updates -->
                 <div class="data-management-card" id="update-card" style="flex-direction:column;gap:10px;">
