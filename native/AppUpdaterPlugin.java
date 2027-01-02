@@ -89,14 +89,14 @@ public class AppUpdaterPlugin extends Plugin {
     @PluginMethod
     public void state(PluginCall call) {
         android.content.SharedPreferences p = UpdateService.prefs(getContext());
-        File part = UpdateService.part(getContext());
+        long saved = UpdateService.partBytes(getContext());
         String url = p.getString("url", "");
         JSObject ret = new JSObject();
         ret.put("url", url);
         ret.put("name", p.getString("name", "Update"));
         ret.put("build", p.getLong("build", 0));
         long total = p.getLong("total", 0);
-        ret.put("percent", total > 0 ? part.length() * 100 / total : 0);
+        ret.put("percent", total > 0 ? saved * 100 / total : 0);
         UpdateService.Job job = UpdateService.current;
         long ready = UpdateService.running() ? 0 : readyBuild();
         if (UpdateService.running()) {
@@ -105,7 +105,7 @@ public class AppUpdaterPlugin extends Plugin {
         } else if (ready > 0) {
             ret.put("state", "done");
             ret.put("build", ready);
-        } else if (part.exists() && !url.isEmpty()) {
+        } else if (saved > 0 && !url.isEmpty()) {
             ret.put("state", "paused");
         } else {
             ret.put("state", "none");
